@@ -2700,6 +2700,7 @@ public class TetrisGrid extends View {
                 editor.apply();
                 highscore = score;
             }
+            // test code commit
             allTheWayDown = true;
             column = 0;
         } else if (bonusRows >= 2) {
