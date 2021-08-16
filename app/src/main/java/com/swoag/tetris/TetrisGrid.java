@@ -10,6 +10,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.Point;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Typeface;
@@ -45,14 +46,15 @@ public class TetrisGrid extends View {
     int mW;
     int randomAngle = 0;
     int bounce = 0;
+    int whichLevelCluster = 0;
     int bonusCount = 0;
-    boolean levelUp = false;
     int howFast = 0;
     int moveUp = 0;
     int clearScreen = 0;
     boolean isUp = true;
     int bonusAnimateCount = 0;
     boolean isBonusRows = false;
+    boolean powerTimerPosted = false;
     Button time_stop = new Button(getContext());
     int hints = 0;
     int objectFalling = 0;
@@ -62,18 +64,10 @@ public class TetrisGrid extends View {
     boolean fontSmaller = false;
     boolean setCoord = false;
     boolean downSwipe = false;
-    boolean columnMadnessUsed = false;
-    boolean timeStopUsed = false;
-    boolean scoreBoostUsed = false;
     boolean activateTimeStop = false;
-    boolean timeStopPressed = false;
+    boolean isInitialized = false;
     boolean activateColumnMadness = false;
-    boolean columnMadnessPressed = false;
     boolean activateScoreBoost = false;
-    boolean timeStopPressed2 = false;
-    boolean columnMadnessPressed2= false;
-    boolean scoreBoostPressed2 = false;
-    boolean scoreBoostPressed = false;
     int whichBounce = 0;
     double angle;
     int randomAnimate = 0;
@@ -114,36 +108,20 @@ public class TetrisGrid extends View {
     int powerX = 0;
     int powerY = 0;
     int delay = 0;
+    int howManyNumberOfTimes = 0;
     int delay2 = 0;
     int level = 0;
     int boxDimension = 40;
     int letterMation = 0;
-    int factorX = 0;
-    int factorY = 0;
     int moveX = boxDimension * 3;
     int moveY = 0;
-    int downL;
-    int downE;
-    int downV;
-    int downE2;
-    int downL2;
-    int downU;
-    int downP;
-    int down;
-    int scoreBoostDone = 0;
-    int columnMadnessDone = 0;
-    int timeStopDone = 0;
+    int powerStopDone = 0;
     int angle2 = 0;
     int numberOfTimes = 0;
     int objectAngleFalling2 = 0;
     int objectFalling2 = 0;
-    int destinationX = boxDimension ;
+    int destinationX = boxDimension;
     int destinationY = boxDimension * 15;
-    int bonusShapesFalling = 0;
-    int bonusShapesFalling2 = -300;
-    int bonusShapesFalling3 = -500;
-    int bonusShapesFalling4 = -750;
-    int bonusShapesFalling5 = -950;
     double endsH;
     double endsV;
     boolean allTheWayDown = false;
@@ -190,11 +168,14 @@ public class TetrisGrid extends View {
     int[][] mirroredlLeft = new int[4][4];
     int[][] mirroredl = new int[4][4];
     int[][] mirroredlRight = new int[4][4];
+    boolean[] powerPressed = new boolean[9];
 
     ImageView iv;
+
     enum Type {
-        ZIG_ZAGHRight, ZIG_ZAGHLeft, ZIG_ZAGVLEFT, ZIG_ZAGVRIGHT,STICKH, STICKV, SQUARE, NONE, TUp, TLeft, TDown, TRight, lUp, lLeft, l, lRight, mirroredlUp, mirroredlleft, mirroredl, mirroredlRight;
+        ZIG_ZAGHRight, ZIG_ZAGHLeft, ZIG_ZAGVLEFT, ZIG_ZAGVRIGHT, STICKH, STICKV, SQUARE, NONE, TUp, TLeft, TDown, TRight, lUp, lLeft, l, lRight, mirroredlUp, mirroredlleft, mirroredl, mirroredlRight;
     }
+
     Type currentShape;
     Type currentShape2;
     Type currentShape3;
@@ -202,60 +183,63 @@ public class TetrisGrid extends View {
     private Handler mHandler;
     Path power = new Path();
 
-    private class explosion {
-        int l = 0;
-        int e = 0;
-        int v = 0;
-        int e2 = 0;
-        int l2 = 0;
-        int u = 0;
-        int p = 0;
-        int exclamation = 0;
+    private abstract class LevelAnimation {
+        Point[] anim;
+        int numberOfTimes = 0;
+
+        public LevelAnimation() {
+            anim = new Point[8];
+        }
+
+        abstract void doAnimation();
     }
-    private class bounce {
-        int b;
-        int o;
-        int n;
-        int u;
-        int s;
-        int exclamation;
-        public bounce() {
-            b = 0;
-            o = 0;
-            n = 0;
-            u = 0;
-            s = 0;
-            exclamation = 0;
+
+    private class Level1Animation extends LevelAnimation {
+        int moveX = boxDimension * 3;
+        int moveY = 0;
+        int destinationX = boxDimension;
+        int destinationY = boxDimension * 15;
+
+        void doAnimation() {
+            moveY += (mH / 150);
+            numberOfTimes += 1;
+            if (moveY >= destinationY) {
+                letters += 1;
+                moveX += 50;
+                moveY = 0;
+                destinationX += 50;
+                if (letters == 2) {
+                    destinationX -= 100;
+                    moveX -= 100;
+                }
+            }
+        }
+
+        public Level1Animation() {
+
         }
     }
-    class firstAnimationX {
-        int l;
-        int e;
-        int v;
-        int e2;
-        int l2;
-        int u;
-        int p;
-        int exclamation;
-        int square;
-        int t;
-    }
-    class firstAnimationY {
-        int l;
-        int e;
-        int v;
-        int e2;
-        int l2;
-        int u;
-        int p;
-        int exclamation;
-        int square;
-        int t;
-    }
-    firstAnimationX firstAnimationX = new firstAnimationX();
-    firstAnimationY firstAnimationY = new firstAnimationY();
-    explosion explosion = new explosion();
-    bounce bounceLetter = new bounce();
+
+    int[] bounceArray = new int[6];
+    int[] bonusShapesFalling = new int[5];
+    Point[] firstAnimationArray = {
+            new Point(0, 0),
+            new Point(0, 0),
+            new Point(0, 0),
+            new Point(0, 0),
+            new Point(0, 0),
+            new Point(0, 0),
+            new Point(0, 0),
+            new Point(0, 0),
+            new Point(0, 0),
+            new Point(0, 0),
+    };
+    int[] explosionArray = new int[8];
+    String[] levelUpArray = new String[8];
+    String[] bonusArray = new String[6];
+    int[] colorBonusArray = new int[6];
+    int[] downArray = new int[8];
+
     private class color {
         int shade;
 
@@ -263,6 +247,7 @@ public class TetrisGrid extends View {
             shade = 0;
         }
     }
+
     color[][] colorGrid = new color[ROWS][COLUMNS];
     Runnable mDropShape;
     Runnable mAnimation;
@@ -274,6 +259,8 @@ public class TetrisGrid extends View {
     Runnable scoreBoostTimer;
     Runnable bonusAnimation;
     Runnable bounceAnimation;
+    Runnable generalTimer;
+
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
@@ -282,17 +269,15 @@ public class TetrisGrid extends View {
         mW = w;
         uY = mH;
         pY = mH;
-        boxDimension = mW/22;
+        boxDimension = mW / 22;
         moveUp = mH;
         ROWS = (int) Math.floor(mH / boxDimension) + 4;
-        COLUMNS = (int)Math.floor(mW / boxDimension) + 4;
+        COLUMNS = (int) Math.floor(mW / boxDimension) + 4;
         grid2 = new int[ROWS][COLUMNS];
         colorGrid = new color[ROWS][COLUMNS];
-         bonusShapesFalling = 0;
-         bonusShapesFalling2 = -(mH/5);
-         bonusShapesFalling3 = -((mH/5)*2);
-         bonusShapesFalling4 = -((mH/5)*3);
-         bonusShapesFalling5 = -((mH/5)*4);
+        for (int ii = 0; ii < 5; ii++) {
+            bonusShapesFalling[ii] = -(mH / 5) * ii;
+        }
         int column = 0;
         int row = 0;
         for (int ii = 0; ii < ROWS * COLUMNS; ii++) {
@@ -319,6 +304,7 @@ public class TetrisGrid extends View {
         super(context, attrs);
         init(context);
     }
+
     void levelUpAnimationResetter() {
         isDropShape = true;
         activateColumnMadness = false;
@@ -327,56 +313,49 @@ public class TetrisGrid extends View {
         isLevelUp = false;
         numberOfTimes = 0;
     }
+
     void animationOneResetter() {
         mTextPaint.setAlpha(1000);
         destinationX = 50;
         destinationY = (boxDimension * 15);
-        factorX = 0;
-        factorY = 0;
         moveX = boxDimension * 3;
         moveY = 0;
         letters = 0;
-        explosion.l = 0;
-        explosion.e = 0;
-        explosion.v = 0;
-        explosion.e2 = 0;
-        explosion.l2 = 0;
-        explosion.u = 0;
-        explosion.p = 0;
-        explosion.exclamation = 0;
+        explosionArray = new int[8];
     }
+
     void animationThreeResetter() {
         font = 0;
         fontSmaller = false;
         colors = 0;
     }
+
     void animationFourResetter() {
         clearScreen = 0;
         letters = 0;
         moveUp = mH;
-        downL = 0;
-        downE = 0;
-        downV = 0;
-        downE2 = 0;
-        downL2 = 0;
-        downU = 0;
-        downP = 0;
-        down = 0;
+        downArray = new int[8];
     }
+
     void powerUpResetter() {
         powerX = 0;
         powerY = 0;
         angle2 = 0;
         lightRay = 0;
-        timeStopPressed2 = false;
-        columnMadnessPressed2 = false;
-        scoreBoostPressed2 = false;
+        for (int ii = 2; ii<5; ii++) {
+            powerPressed[ii] = false;
+        }
+        for (int ii = 0; ii<3; ii++) {
+            powerPressed[ii+3] = false;
+        }
         rectWidth = 0;
         shaking = 0;
     }
+
     private final int dp2px(int dp) {
         return (int) ((float) dp * mScale + 0.5f);
     }
+
     private void init(Context context) {
         COLUMNS = 26;
         ROWS = 42;
@@ -402,41 +381,36 @@ public class TetrisGrid extends View {
         level = 4;
         //gestureDetector = new GestureDetector(context, new MyGestureListener());
         rowsDestroyed = new int[ROWS];
-        square = new int[][]{{0,0,0,0}, {1,1,0,0}, {1,1,0,0}, {0,0,0,0}};
-        zig_zagHLeft = new int[][]{{0,0,0,0}, {1,1,0,0}, {0,1,1,0}, {0,0,0,0}};
-        zig_zagHRight = new int[][]{{0,0,0,0}, {0,1,1,0}, {1,1,0,0}, {0,0,0,0}};
-        zig_zagVLeft = new int[][]{{1,0,0,0}, {1,1,0,0}, {0,1,0,0}, {0,0,0,0}};
-        zig_zagVRight = new int[][]{{0,1,0,0}, {1,1,0,0}, {1,0,0,0}, {0,0,0,0}};
-        stickV = new int[][]{{1,0,0,0}, {1,0,0,0}, {1,0,0,0}, {1,0,0,0}};
-        stickH = new int[][]{{1,1,1,1}, {0,0,0,0}, {0,0,0,0}, {0,0,0,0}};
-        tUp = new int[][]{{1,1,1,0}, {0,1,0,0}, {0,0,0,0}, {0,0,0,0}};
-        tLeft = new int[][]{{1,0,0,0}, {1,1,0,0}, {1,0,0,0}, {0,0,0,0}};
-        tDown = new int[][]{{0,0,0,0}, {0,1,0,0}, {1,1,1,0}, {0,0,0,0}};
-        tRight = new int[][]{{0,1,0,0}, {1,1,0,0}, {0,1,0,0}, {0,0,0,0}};
-        lUp = new int[][]{{1,1,0,0}, {0,1,0,0}, {0,1,0,0}, {0,0,0,0}};
-        lLeft = new int[][] {{0,0,0,0}, {1,1,1,0}, {1,0,0,0}, {0,0,0,0}};
-        l = new int[][] {{1,0,0,0}, {1,0,0,0}, {1,1,0,0}, {0,0,0,0}};
-        lRight = new int[][] {{0,0,0,0}, {0,0,1,0}, {1,1,1,0}, {0,0,0,0}};
-        mirroredlUp = new int[][]{{1,1,0,0}, {1,0,0,0}, {1,0,0,0}, {0,0,0,0}};
-        mirroredlLeft = new int[][] {{0,0,0,0}, {1,0,0,0}, {1,1,1,0}, {0,0,0,0}};
-        mirroredl = new int[][] {{0,1,0,0}, {0,1,0,0}, {1,1,0,0}, {0,0,0,0}};
-        mirroredlRight = new int[][] {{0,0,0,0}, {1,1,1,0}, {0,0,1,0}, {0,0,0,0}};
+        square = new int[][]{{0, 0, 0, 0}, {1, 1, 0, 0}, {1, 1, 0, 0}, {0, 0, 0, 0}};
+        zig_zagHLeft = new int[][]{{0, 0, 0, 0}, {1, 1, 0, 0}, {0, 1, 1, 0}, {0, 0, 0, 0}};
+        zig_zagHRight = new int[][]{{0, 0, 0, 0}, {0, 1, 1, 0}, {1, 1, 0, 0}, {0, 0, 0, 0}};
+        zig_zagVLeft = new int[][]{{1, 0, 0, 0}, {1, 1, 0, 0}, {0, 1, 0, 0}, {0, 0, 0, 0}};
+        zig_zagVRight = new int[][]{{0, 1, 0, 0}, {1, 1, 0, 0}, {1, 0, 0, 0}, {0, 0, 0, 0}};
+        stickV = new int[][]{{1, 0, 0, 0}, {1, 0, 0, 0}, {1, 0, 0, 0}, {1, 0, 0, 0}};
+        stickH = new int[][]{{1, 1, 1, 1}, {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}};
+        tUp = new int[][]{{1, 1, 1, 0}, {0, 1, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}};
+        tLeft = new int[][]{{1, 0, 0, 0}, {1, 1, 0, 0}, {1, 0, 0, 0}, {0, 0, 0, 0}};
+        tDown = new int[][]{{0, 0, 0, 0}, {0, 1, 0, 0}, {1, 1, 1, 0}, {0, 0, 0, 0}};
+        tRight = new int[][]{{0, 1, 0, 0}, {1, 1, 0, 0}, {0, 1, 0, 0}, {0, 0, 0, 0}};
+        lUp = new int[][]{{1, 1, 0, 0}, {0, 1, 0, 0}, {0, 1, 0, 0}, {0, 0, 0, 0}};
+        lLeft = new int[][]{{0, 0, 0, 0}, {1, 1, 1, 0}, {1, 0, 0, 0}, {0, 0, 0, 0}};
+        l = new int[][]{{1, 0, 0, 0}, {1, 0, 0, 0}, {1, 1, 0, 0}, {0, 0, 0, 0}};
+        lRight = new int[][]{{0, 0, 0, 0}, {0, 0, 1, 0}, {1, 1, 1, 0}, {0, 0, 0, 0}};
+        mirroredlUp = new int[][]{{1, 1, 0, 0}, {1, 0, 0, 0}, {1, 0, 0, 0}, {0, 0, 0, 0}};
+        mirroredlLeft = new int[][]{{0, 0, 0, 0}, {1, 0, 0, 0}, {1, 1, 1, 0}, {0, 0, 0, 0}};
+        mirroredl = new int[][]{{0, 1, 0, 0}, {0, 1, 0, 0}, {1, 1, 0, 0}, {0, 0, 0, 0}};
+        mirroredlRight = new int[][]{{0, 0, 0, 0}, {1, 1, 1, 0}, {0, 0, 1, 0}, {0, 0, 0, 0}};
+        levelUpArray = new String[]{"L", "E", "V", "E", "L", "U", "P", "!"};
+        bonusArray = new String[]{"B", "O", "N", "U", "S", "!"};
+        colorBonusArray = new int[]{Color.RED, Color.YELLOW, Color.GREEN, Color.CYAN, Color.BLUE, Color.BLACK};
         mGridPaint = new Paint(0);
         mGridPaint.setColor(0x90f8f8f8);
         isDropShape = true;
-        timeStopPressed = false;
-        columnMadnessPressed = false;
-        scoreBoostPressed = false;
-        timeStopDone = 0;
-        columnMadnessDone = 0;
-        scoreBoostDone = 0;
+        powerStopDone = 0;
         objectFalling = 0;
         objectAngleFalling = 0;
         objectFalling2 = 0;
         objectAngleFalling2 = 0;
-        timeStopUsed = false;
-        columnMadnessUsed = false;
-        scoreBoostUsed = false;
         mHandler.removeCallbacks(columnMadnessTimer);
         mHandler.removeCallbacks(scoreBoostTimer);
         mHandler.removeCallbacks(timeStopTimer);
@@ -474,337 +448,189 @@ public class TetrisGrid extends View {
         mSquarePaint2.setStyle(Paint.Style.FILL);
         mSquarePaint2.setMaskFilter(new BlurMaskFilter(dp2px(1), BlurMaskFilter.Blur.NORMAL));
         moveFactor = 0.01;
-        bounceAnimation = new Runnable() {
+        generalTimer = new Runnable() {
             @Override
             public void run() {
-                if (whichBounce == 1) {
-                    bounceLetter.b = bounceLetter(bounceLetter.b);
-                }
-                if (whichBounce == 2) {
-                    bounceLetter.o = bounceLetter(bounceLetter.o);
-                }
-                if (whichBounce == 3) {
-                    bounceLetter.n = bounceLetter(bounceLetter.n);
-                }
-                if (whichBounce == 4) {
-                    bounceLetter.u = bounceLetter(bounceLetter.u);
-                }
-                if (whichBounce == 5) {
-                    bounceLetter.s = bounceLetter(bounceLetter.s);
-                }
-                if (whichBounce == 6) {
-                    bounceLetter.exclamation = bounceLetter(bounceLetter.exclamation);
-                }
-                mHandler.postDelayed(bounceAnimation, 10);
-                if (bounceIsOver) {
-                    bounceIsOver = false;
-                    startBouncingDown = false;
-                    mHandler.removeCallbacks(bounceAnimation);
-                }
-            }
-        };
-        bonusAnimation = new Runnable() {
-            @Override
-            public void run() {
-                bonusShapesFalling += 50;
-                         bonusShapesFalling2 += 50;
-                bonusShapesFalling3+= 50;
-                bonusShapesFalling4 += 50;
-                bonusShapesFalling5 += 50;
-                bonusAnimateCount += 10;
-                mHandler.postDelayed(bonusAnimation, 10);
-                if (bonusAnimateCount >= 10000) {
-                    isBonusRows = false;
-                }
-                if (bonusAnimateCount >= 13000) {
-                    isLevelUp = false;
-                    mHandler.removeCallbacks(bonusAnimation);
-                }
-            }
-        };
-        timeStopTimer = new Runnable() {
-            @Override
-            public void run() {
-                timeStopDone += 1;
-                mHandler.postDelayed(timeStopTimer, 15000);
-                if (timeStopDone == 2) {
-                    isDropShape = true;
-                    timeStopUsed = true;
-                    timeStopPressed = false;
-                    timeStopDone = 0;
-                    objectFalling = 0;
-                    objectAngleFalling = 0;
-                    objectFalling2 = 0;
-                    objectAngleFalling2 = 0;
-                    mHandler.removeCallbacks(timeStopTimer);
-                }
-            }
-        };
-        columnMadnessTimer = new Runnable() {
-            @Override
-            public void run() {
-                columnMadnessDone += 1;
-                mHandler.postDelayed(columnMadnessTimer, 15000);
-                if (columnMadnessDone == 2) {
-                    columnMadnessPressed = false;
-                    columnMadnessUsed = true;
-                    columnMadnessDone = 0;
-                    objectFalling = 0;
-                    objectAngleFalling = 0;
-                    objectFalling2 = 0;
-                    objectAngleFalling2 = 0;
-                    mHandler.removeCallbacks(columnMadnessTimer);
-                }
-            }
-        };
-        scoreBoostTimer = new Runnable() {
-            @Override
-            public void run() {
-                scoreBoostDone += 1;
-                mHandler.postDelayed(scoreBoostTimer, 30000);
-                if (scoreBoostDone == 2) {
-                    scoreBoostPressed = false;
-                    scoreBoostUsed = true;
-                    scoreBoostDone = 0;
-                    objectFalling = 0;
-                    objectAngleFalling = 0;
-                    objectFalling2 = 0;
-                    objectAngleFalling2 = 0;
-                    mHandler.removeCallbacks(scoreBoostTimer);
-                }
-            }
-        };
-        mAnimate4 = new Runnable() {
-            @Override
-            public void run() {
-                numberOfTimes += 1;
-                moveUp -= 8;
-                newShape += 50;
-                newText += 40;
-                hints += 10;
-                getLocation();
-                if (moveUp <= destinationY) {
-                    letters += 1;
-                    moveUp = mH;
-                }
-                if (downE2 < mH) {
-                    if (letters > 0) {
-                        downV += 5;
-                    }
-                    if (letters > 1) {
-                        down += 5;
-                    }
-                    if (letters > 2) {
-                        downL2 += 5;
-                    }
-                    if (letters > 3) {
-                        downU += 5;
-                    }
-                    if (letters > 4) {
-                        downL += 5;
-                    }
-                    if (letters > 5) {
-                        downP += 5;
-                    }
-                    if (letters > 6) {
-                        downE += 5;
-                    }
-                    if (letters > 7) {
-                        downE2 += 5;
-                    }
-                } else {
-                    clearScreen += 10;
-                }
-                mHandler.postDelayed(mAnimate4, 5);
-                if (clearScreen > mH && level >= 10) {
-                    imageView.setImageResource(android.R.color.transparent);
-                    animationFourResetter();
-                    levelUpAnimationResetter();
-                    mHandler.removeCallbacks(mAnimate4);
-                }
-                if (clearScreen > mH && (level == 1||level==3||level==7)) {
-                    imageView.setImageResource(android.R.color.transparent);
-                    animationFourResetter();
-                    levelUpAnimationResetter();
-                    mHandler.removeCallbacks(mAnimate4);
-                }
-                if (clearScreen > mH + 1500 && (level == 2||level==4||level==6)) {
-                    animationFourResetter();
-                    levelUpAnimationResetter();
-                    mHandler.removeCallbacks(mAnimate4);
-                }
-                if ((timeStopPressed2||columnMadnessPressed2||scoreBoostPressed2) && (level == 5||level==8||level==9)) {
-                    animationFourResetter();
-                    powerUpResetter();
-                    levelUpAnimationResetter();
-                    mHandler.removeCallbacks(mAnimate4);
-                }
-            }
-        };
-        mAnimate3 = new Runnable() {
-            @Override
-            public void run() {
-                numberOfTimes += 1;
-                newShape += 50;
-                newText += 40;
-                hints += 10;
-                if (!fontSmaller) {
-                    font += 1;
-                }
-                if (fontSmaller) {
-                    font -= 1;
-                }
-                if (font == 120) {
-                    fontSmaller =  true;
-                } if (font == 115 && fontSmaller) {
-                    fontSmaller = false;
-                }
-                mHandler.postDelayed(mAnimate3, 10);
-                if (numberOfTimes == 500 && (level == 2 || level == 4 || level == 6)) {
-                    animationThreeResetter();
-                    levelUpAnimationResetter();
-                    mHandler.removeCallbacks(mAnimate3);
-                }
-                if (numberOfTimes == 700 && level >= 10) {
-                    animationThreeResetter();
-                    levelUpAnimationResetter();
-                    imageView.setImageResource(android.R.color.transparent);
-                    mHandler.removeCallbacks(mAnimate3);
-                }
-                if (numberOfTimes == 700 && (level == 1 || level == 3 || level == 7)) {
-                    animationThreeResetter();
-                    levelUpAnimationResetter();
-                    imageView.setImageResource(android.R.color.transparent);
-                    mHandler.removeCallbacks(mAnimate3);
-                }
-                if ((columnMadnessPressed2||scoreBoostPressed2||timeStopPressed2) && (level == 5 || level == 8 || level == 9)) {
-                    animationThreeResetter();
-                    levelUpAnimationResetter();
-                    powerUpResetter();
-                    mHandler.removeCallbacks(mAnimate3);
-                }
-            }
-        };
-        mAnimate2 = new Runnable() {
-            @Override
-            public void run() {
-                if (moveFactor > 0) {
-                    angle += moveFactor;
-                } else if (moveFactor < 0){
-                    angle += moveFactor;
-                }
-                newShape += 50;
-                newText += 40;
-                numberOfTimes += 1;
-                hints += 10;
-                /*if (angle - 0.9 >= 0.01) {
-                    angle = 0;
-                }*/
-                //if ((((destinationX) - ((double)(Math.sin(angle) * radiusX) + plusX) <= 6) && )
-                if (((((double)(Math.sin(angle) * radiusX) + plusX) - destinationX <= destinationX && moveFactor < 0) || (((destinationX) - ((double)(Math.sin(angle) * radiusX) + plusX) <= 6) && moveFactor > 0)) && ((((double)(Math.cos(angle) * radiusY) + plusY) >= destinationY  + 25.1 && moveFactor < 0)|| (((double)(Math.cos(angle) * radiusY) + plusY) <= destinationY + 11 && moveFactor > 0))) {
-                    letters += 1;
-                    destinationX += 40;
-                    setCoord = true;
-                    angle = 9;
-                    randomAngle = random.nextInt(2);
-                    if (randomAngle == 0) {
-                        moveFactor = 0.1;
-                    } else if (randomAngle == 1) {
-                        moveFactor = -0.1;
-                    }
-                }
-                getCoords();
-                //getLetter();
-                mHandler.postDelayed(mAnimate2, 10);
-                if (numberOfTimes == 500 && (level == 2 || level == 4 || level == 6)) {
-                    mHandler.removeCallbacks(mAnimate2);
-                    levelUpAnimationResetter();
-                    destinationX = boxDimension;
-                }
-                if (numberOfTimes == 700 && level >= 10) {
-                    mHandler.removeCallbacks(mAnimate2);
-                    destinationX = boxDimension;
-                    levelUpAnimationResetter();
-                    imageView.setImageResource(android.R.color.transparent);
-                }
-                if (numberOfTimes == 700 && (level == 1 || level == 3 || level == 7)) {
-                    mHandler.removeCallbacks(mAnimate2);
-                    destinationX = boxDimension;
-                    imageView.setImageResource(android.R.color.transparent);
-                    levelUpAnimationResetter();
-                }
-                if ((scoreBoostPressed2||timeStopPressed2||columnMadnessPressed2) && (level == 5 || level == 8 || level == 9)) {
-                    mHandler.removeCallbacks(mAnimate2);
-                    destinationX = boxDimension;
-                    levelUpAnimationResetter();
-                    powerUpResetter();
-                }
-            }
-        };
-        mAnimation = new Runnable() {
-            @Override
-            public void run() {
-                moveY += (mH/150);
-                numberOfTimes += 1;
-                hints += 10;
-                if (numberOfTimes == 1100 && (level == 2 || level == 4 || level == 6)) {
-                    animationOneResetter();
-                    levelUpAnimationResetter();
-                    mHandler.removeCallbacks(mAnimation);
-                }
-                if (numberOfTimes == 700 && (level == 1 || level == 3 || level == 7)) {
-                    levelUpAnimationResetter();
-                    imageView.setImageResource(android.R.color.transparent);
-                    animationOneResetter();
-                    mHandler.removeCallbacks(mAnimation);
-                }
-                if (numberOfTimes == 700 && level >= 10) {
-                    levelUpAnimationResetter();
-                    imageView.setImageResource(android.R.color.transparent);
-                    animationOneResetter();
-                    mHandler.removeCallbacks(mAnimation);
-                }
-                if ((timeStopPressed2||columnMadnessPressed2||scoreBoostPressed2) && (level == 5 || level == 8 || level == 9)) {
-                    levelUpAnimationResetter();
-                    animationOneResetter();
-                    powerUpResetter();
-                    mHandler.removeCallbacks(mAnimation);
-                }
-                newShape += 10;
-                newText += 10;
-                    if (moveY >= destinationY) {
-                         letters += 1;
-                        moveX += 50;
-                        moveY = 0;
-                        factorY = 0;
-                        factorX = 0;
-                        destinationX += 50;
-                        if (letters == 2) {
-                            destinationX -= 100;
-                            moveX -= 100;
+                if (isLevelUp && !isBonusRows) {
+                    numberOfTimes += 1;
+                    hints += 10;
+                    newShape += 10;
+                    newText += 10;
+                    switch (randomAnimate) {
+                        case 1: {
+                            moveY += (mH / 150);
+                            getLetter();
+                            if (moveY >= destinationY) {
+                                letters += 1;
+                                moveX += 50;
+                                moveY = 0;
+                                destinationX += 50;
+                                if (letters == 2) {
+                                    destinationX -= 100;
+                                    moveX -= 100;
+                                }
+                            }
+                            for (int ii = 0; ii < 8; ii++) {
+                                if (letters > ii + 2) {
+                                    explosionArray[ii] += 1;
+                                }
+                            }
+                            break;
+                        }
+                        case 0: {
+                            if (moveFactor > 0) {
+                                angle += moveFactor;
+                            } else if (moveFactor < 0) {
+                                angle += moveFactor;
+                            }
+                            if (((((Math.sin(angle) * radiusX) + plusX) - destinationX <= destinationX && moveFactor < 0) || (((destinationX) - ((double) (Math.sin(angle) * radiusX) + plusX) <= 6) && moveFactor > 0)) && ((((double) (Math.cos(angle) * radiusY) + plusY) >= destinationY + 25.1 && moveFactor < 0) || (((double) (Math.cos(angle) * radiusY) + plusY) <= destinationY + 11 && moveFactor > 0))) {
+                                letters += 1;
+                                destinationX += 40;
+                                setCoord = true;
+                                angle = 9;
+                                randomAngle = random.nextInt(2);
+                                if (randomAngle == 0) {
+                                    moveFactor = 0.1;
+                                } else if (randomAngle == 1) {
+                                    moveFactor = -0.1;
+                                }
+                            }
+                            getCoords();
+                            break;
+                        }
+                        case 2: {
+                            if (!fontSmaller) {
+                                font += 1;
+                            }
+                            if (fontSmaller) {
+                                font -= 1;
+                            }
+                            if (font == 120) {
+                                fontSmaller = true;
+                            }
+                            if (font == 115 && fontSmaller) {
+                                fontSmaller = false;
+                            }
+                            break;
+                        }
+                        case 3: {
+                            moveUp -= 8;
+                            getLocation();
+                            if (moveUp <= destinationY) {
+                                letters += 1;
+                                moveUp = mH;
+                            }
+                            if (downArray[3] < mH) {
+                                for (int ii = 0; ii < 8; ii++) {
+                                    if (letters > ii) {
+                                        downArray[ii] += 5;
+                                    }
+                                }
+                                downArray[random.nextInt()%10] += 5;
+                                /*
+                                if (letters == 0) {
+                                    downArray[4] += 5;
+                                }
+                                if (letters == 1) {
+                                    downArray[9] += 5;
+                                }
+                                if (letters == 2) {
+                                    downArray[6] += 5;
+                                }
+                                if (letters == 3) {
+                                    downArray[7] += 5;
+                                }
+                                if (letters == 4) {
+                                    downArray[2] += 5;
+                                }
+                                if (letters == 5) {
+                                    downArray[8] += 5;
+                                }
+                                if (letters == 6) {
+                                    downArray[3] += 5;
+                                }
+                                if (letters == 7) {
+                                    downArray[5] += 5;
+                                }
+                                */
+                            } else {
+                                clearScreen += 10;
+                            }
                         }
                     }
-                getLetter();
-                    if (letters > 2) {
-                        explosion.l += 1;
-                    } if (letters > 3) {
-                    explosion.e += 1;
-                } if (letters > 4) {
-                    explosion.v += 1;
-                } if (letters > 5) {
-                    explosion.e2 += 1;
-                } if (letters > 6) {
-                    explosion.l2 += 1;
-                } if (letters > 7) {
-                    explosion.u += 1;
-                } if (letters > 8) {
-                    explosion.p += 1;
-                } if (letters > 9) {
-                        explosion.exclamation += 1;
+                    if (numberOfTimes == howManyNumberOfTimes) {
+                        levelUpAnimationResetter();
+                        animationOneResetter();
+                        animationThreeResetter();
+                        animationFourResetter();
+                        imageView.setImageResource(android.R.color.transparent);
+                    }
+                    if ((powerPressed[3]||powerPressed[4]||powerPressed[5]) && whichLevelCluster == 3) {
+                        levelUpAnimationResetter();
+                        animationOneResetter();
+                        animationThreeResetter();
+                        animationFourResetter();
+                        imageView.setImageResource(android.R.color.transparent);
+                        powerUpResetter();
+                    }
+                } else {
+                    if ((bonusAnimateCount - 2000) % 500 == 0 && bonusAnimateCount <= 4500) {
+                        for (int ii = 0; ii < 6; ii++) {
+                            if (whichBounce == ii + 1) {
+                                bounceArray[ii] = bounceLetter(bounceArray[ii]);
+                            }
+                        }
+                        if (bounceIsOver) {
+                            bounceIsOver = false;
+                            startBouncingDown = false;
+                        }
+                    }
+                    if (bonusRows >= 2) {
+                        for (int ii = 0; ii < 5; ii++) {
+                            bonusShapesFalling[ii] += 50;
+                        }
+                        bonusAnimateCount += 10;
+                        if (bonusAnimateCount >= 10000) {
+                            isBonusRows = false;
+                        }
+                        if (bonusAnimateCount >= 13000) {
+                            isLevelUp = false;
+                            bonusRows = 0;
+                        }
+                    }
+                    if(powerTimerPosted) {
+                        powerStopDone += 1;
+                        if (powerStopDone == 1500 && !powerPressed[2]) {
+                            isDropShape = true;
+                            for (int ii=0; ii<2; ii++) {
+                                powerPressed[ii] = false;
+                            }
+                            objectFalling = 0;
+                            powerStopDone = 0;
+                            powerTimerPosted = false;
+                            objectAngleFalling = 0;
+                            objectFalling2 = 0;
+                            objectAngleFalling2 = 0;
+                        } else if (powerStopDone == 3000) {
+                            powerStopDone = 0;
+                            powerTimerPosted = false;
+                            objectFalling = 0;
+                            objectAngleFalling = 0;
+                            objectFalling2 = 0;
+                            objectAngleFalling2 = 0;
+                        }
+                        if (isDropShape) {
+                            for (int ii = 0; ii<6; ii++) {
+                                powerPressed[ii] = false;
+                            }
+                        }
+                    }
                 }
-                mHandler.postDelayed(mAnimation, 2);
+                mHandler.postDelayed(generalTimer, 10);
             }
         };
+        mHandler.post(generalTimer);
+
         mDropShape = new Runnable() {
             @RequiresApi(api = Build.VERSION_CODES.LOLLIPOP)
             @Override
@@ -863,7 +689,7 @@ public class TetrisGrid extends View {
                         delay2 = 0;
                     }
                     invalidate();
-                    mHandler.postDelayed(mDropShape,  20);
+                    mHandler.postDelayed(mDropShape, 20);
                 }
             }
         };
@@ -933,67 +759,43 @@ public class TetrisGrid extends View {
         }
         mSquarePaint.setAlpha(10);
     }
+
     void getLocation() {
         if (letters == 0) {
-            firstAnimationY.v = moveUp;
-        } if (letters == 1) {
-            firstAnimationY.exclamation = moveUp;
-        } if (letters == 2) {
-            firstAnimationY.l2 = moveUp;
-        } if (letters == 3) {
-            firstAnimationY.u = moveUp;
-        } if (letters == 4) {
-            firstAnimationY.l = moveUp;
-        } if (letters == 5) {
-            firstAnimationY.p = moveUp;
-        } if (letters == 6) {
-            firstAnimationY.e = moveUp;
-        } if (letters == 7) {
-            firstAnimationY.e2 = moveUp;
-        }
-    }
-    void getLetter() {
-        if (letters == 0) {
-            firstAnimationX.square = moveX;
-            firstAnimationY.square = moveY;
+            firstAnimationArray[4].y = moveUp;
         }
         if (letters == 1) {
-            firstAnimationX.t = moveX;
-            firstAnimationY.t = moveY;
+            firstAnimationArray[9].y = moveUp;
         }
         if (letters == 2) {
-            firstAnimationX.l = moveX;
-            firstAnimationY.l = moveY;
+            firstAnimationArray[6].y = moveUp;
         }
         if (letters == 3) {
-            firstAnimationX.e = moveX;
-            firstAnimationY.e = moveY;
+            firstAnimationArray[7].y = moveUp;
         }
         if (letters == 4) {
-            firstAnimationX.v = moveX;
-            firstAnimationY.v = moveY;
+            firstAnimationArray[2].y = moveUp;
         }
         if (letters == 5) {
-            firstAnimationX.e2 = moveX;
-            firstAnimationY.e2 = moveY;
+            firstAnimationArray[8].y = moveUp;
         }
         if (letters == 6) {
-            firstAnimationX.l2 = moveX;
-            firstAnimationY.l2 = moveY;
+            firstAnimationArray[3].y = moveUp;
         }
         if (letters == 7) {
-            firstAnimationX.u = moveX;
-            firstAnimationY.u = moveY;
-        }
-        if (letters == 8) {
-            firstAnimationX.p = moveX;
-            firstAnimationY.p = moveY;
-        }
-        if (letters == 9) {
-            firstAnimationX.exclamation = moveX;
-            firstAnimationY.exclamation = moveY;
+            firstAnimationArray[5].y = moveUp;
         }
     }
+
+    void getLetter() {
+        for (int ii = 0; ii < 10; ii++) {
+            if (letters == ii) {
+                firstAnimationArray[ii].x = moveX;
+                firstAnimationArray[ii].y = moveY;
+            }
+        }
+    }
+
     @RequiresApi(api = Build.VERSION_CODES.LOLLIPOP)
     void presentGameOver() {
         final Context context;
@@ -1006,14 +808,14 @@ public class TetrisGrid extends View {
         //dialogButton.drawableHotspotChanged(mW / 2, mH / 2);
         lb.copyFrom(dialog.getWindow().getAttributes());
         TextView showHighscore = dialog.findViewById(R.id.highscore);
-  //      showHighscore.drawableHotspotChanged(mW / 2, mH / 2);
+        //      showHighscore.drawableHotspotChanged(mW / 2, mH / 2);
         showHighscore.setText("HIGH SCORE: " + highscore);
         TextView showScore = dialog.findViewById(R.id.score);
-    //    showScore.drawableHotspotChanged(mW / 2, mH / 2);
+        //    showScore.drawableHotspotChanged(mW / 2, mH / 2);
         showScore.setText("SCORE: " + score);
         TextView title = dialog.findViewById(R.id.title);
         title.setTextSize(25);
-       //  title.drawableHotspotChanged(mW / 2, mH / 2);
+        //  title.drawableHotspotChanged(mW / 2, mH / 2);
         title.setText("GAME OVER");
 
         //lb.width = WindowManager.LayoutParams.MATCH_PARENT;
@@ -1032,394 +834,254 @@ public class TetrisGrid extends View {
         dialog.getWindow().setBackgroundDrawableResource(android.R.color.white);
         //dialog.getWindow().setAttributes(lb);
     }
+
     @RequiresApi(api = Build.VERSION_CODES.LOLLIPOP)
     @Override
     protected void onDraw(Canvas canvas) {
-        if (!isLevelUp) {
-            mHandler.removeCallbacks(mAnimation);
-        }
         super.onDraw(canvas);
         drawScore(canvas);
         drawShapes(canvas);
     }
+
     void explosion(int x, int y, Canvas canvas, int ex1) {
-        canvas.drawRect(firstAnimationX.square - ex1 + x, firstAnimationY.square - (mW/11) - ex1 - y, firstAnimationX.square + (mW/22) - ex1 + x, firstAnimationY.square - (mW/22) - ex1 - y, mSquarePaint2);
-        canvas.drawRect(firstAnimationX.square + (mW/22) + ex1 + x, firstAnimationY.square - (mW/11) - ex1 - y, firstAnimationX.square + (mW/11) + ex1 + x, firstAnimationY.square - (mW/22) - ex1 - y, mSquarePaint2);
-        canvas.drawRect(firstAnimationX.square + (mW/22) + ex1 + x, firstAnimationY.square - (mW/22) + ex1 - y, firstAnimationX.square + (mW/11) + ex1 + x, firstAnimationY.square + ex1 - y, mSquarePaint2);
-        canvas.drawRect(firstAnimationX.square - ex1 + x, firstAnimationY.square - (mW/22) + ex1 - y, firstAnimationX.square + (mW/22) - ex1 + x, firstAnimationY.square + ex1 - y, mSquarePaint2);
+        canvas.drawRect(firstAnimationArray[0].x - ex1 + x, firstAnimationArray[0].y - (mW / 11) - ex1 - y, firstAnimationArray[0].x + (mW / 22) - ex1 + x, firstAnimationArray[0].y - (mW / 22) - ex1 - y, mSquarePaint2);
+        canvas.drawRect(firstAnimationArray[0].x + (mW / 22) + ex1 + x, firstAnimationArray[0].y - (mW / 11) - ex1 - y, firstAnimationArray[0].x + (mW / 11) + ex1 + x, firstAnimationArray[0].y - (mW / 22) - ex1 - y, mSquarePaint2);
+        canvas.drawRect(firstAnimationArray[0].x + (mW / 22) + ex1 + x, firstAnimationArray[0].y - (mW / 22) + ex1 - y, firstAnimationArray[0].x + (mW / 11) + ex1 + x, firstAnimationArray[0].y + ex1 - y, mSquarePaint2);
+        canvas.drawRect(firstAnimationArray[0].x - ex1 + x, firstAnimationArray[0].y - (mW / 22) + ex1 - y, firstAnimationArray[0].x + (mW / 22) - ex1 + x, firstAnimationArray[0].y + ex1 - y, mSquarePaint2);
     }
-    private float x1,x2;
+
+    private float x1, x2;
     private float y1, y2;
     static final int MIN_DISTANCE = 150;
+
     @RequiresApi(api = Build.VERSION_CODES.LOLLIPOP)
     @SuppressLint({"ClickableViewAccessibility", "ResourceType"})
     void drawScore(final Canvas canvas) {
-            mTextPaint.setAlpha(1000);
-            if (!isLevelUp && bonusCount > 0) {
-                bonusCount += 1;
-                canvas.drawText("" + bonusCount, 200, 500, mTextPaint);
+        mTextPaint.setAlpha(1000);
+        if (!isLevelUp && bonusCount > 0) {
+            bonusCount += 1;
+            canvas.drawText("" + bonusCount, 200, 500, mTextPaint);
+        }
+        if (powerTimerPosted) {
+            drawPower(canvas, (mW/3)*2, (mH/4)*3, 35, 25, 30);
+        }
+        if (powerStopDone != 0) {
+            objectAngleFalling += 7;
+            objectFalling += 7;
+            canvas.save();
+            canvas.rotate(objectAngleFalling, (mW / 4) * 3, objectFalling);
+            for (int ii = 0; ii<3; ii++) {
+                if (powerPressed[ii]) {
+
+                }
             }
-            if (timeStopPressed && timeStopDone == 0) {
-                mGridPaint.setColor(Color.BLUE);
-                drawTimeStop(canvas, (mW/3)*2, (mH/4)*3, 35);
-            }
-            if (columnMadnessPressed && columnMadnessDone == 0) {
-                drawColumnMadness(canvas, (mW/3)*2 + 30, (mH/4)*3 + 75, 25);
-            }
-            if (scoreBoostPressed && scoreBoostDone == 0) {
-                drawScoreBoost(canvas,(mW/3)*2+60,(mH/4)*3, 35, 30);
-            }
-            if (timeStopDone == 1 || columnMadnessDone == 1 || scoreBoostDone == 1) {
-                objectAngleFalling += 7;
-                objectFalling += 7;
+            drawPower(canvas, (mW/3)*2, objectFalling, 100, 50, 90);
+            canvas.restore();
+            if ((objectFalling >= mH / 2 - 7 && objectFalling <= mH / 2 + 7) || objectFalling2 > 0) {
+                objectAngleFalling2 += 7;
+                objectFalling2 += 7;
                 canvas.save();
-                canvas.rotate(objectAngleFalling, (mW/4)*3, objectFalling);
-                if (timeStopDone == 1) {
-                    drawTimeStop(canvas, (mW / 4) * 3, objectFalling, 100);
-                } if (columnMadnessDone == 1) {
-                    drawColumnMadness(canvas, (mW/4)*3, objectFalling, 50);
-                } if (scoreBoostDone == 1) {
-                    drawScoreBoost(canvas, (mW/4)*3, objectFalling, 100, 90);
-                }
+                canvas.rotate(objectAngleFalling2, (mW / 4) * 3, objectFalling2);
+                drawPower(canvas, (mW/3)*2, objectFalling2, 100, 50, 90);
                 canvas.restore();
-                if ((objectFalling >= mH/2 - 7 && objectFalling <= mH/2 + 7)|| objectFalling2 > 0) {
-                    objectAngleFalling2 += 7;
-                    objectFalling2 += 7;
-                    canvas.save();
-                    canvas.rotate(objectAngleFalling2, (mW/4)*3, objectFalling2);
-                    if (timeStopDone == 1) {
-                        drawTimeStop(canvas, (mW / 4) * 3, objectFalling2, 100);
-                    } if (columnMadnessDone == 1) {
-                        drawColumnMadness(canvas, (mW/4)*3, objectFalling, 50);
-                    } if (scoreBoostDone == 1) {
-                        drawScoreBoost(canvas, (mW/4)*3, objectFalling, 100, 90);
-                    }
-                    canvas.restore();
-                }
-                if (objectFalling >= mH) {
-                    objectFalling = 0;
-                } if (objectFalling2 >= mH) {
-                    objectFalling2 = 0;
-                }
             }
+            if (objectFalling >= mH) {
+                objectFalling = 0;
+            }
+            if (objectFalling2 >= mH) {
+                objectFalling2 = 0;
+            }
+        }
         if (isLevelUp) {
-            if (bonusShapesFalling >= 1) {
+            if (bonusShapesFalling[0] >= 1) {
                 if (bonusAnimateCount < 2000) {
-                    if (bonusShapesFalling >= mH) {
-                        bonusShapesFalling = 0;
-
-                    }
-                    if (bonusShapesFalling2 >= mH) {
-                        bonusShapesFalling2 = 4;
-                    }
-                    if (bonusShapesFalling3 >= mH) {
-                        bonusShapesFalling3 = 8;
-                    }
-                    if (bonusShapesFalling4 >= mH) {
-                        bonusShapesFalling4 = 12;
-                    }
-                    if (bonusShapesFalling5 >= mH) {
-                        bonusShapesFalling5 = 16;
+                    for (int ii = 0; ii > 5; ii++) {
+                        if (bonusShapesFalling[ii] >= mH) {
+                            bonusShapesFalling[ii] = ii * 4;
+                        }
                     }
                 }
-                    if (bonusAnimateCount < 2000) {
-                        if (bonusShapesFalling >= mH - 100 && bonusShapesFalling < mH) {
-                            drawShapeManually(1, 0, bonusShapesFalling - mH, canvas);
-                            drawShapeManually(1, mW / 5, bonusShapesFalling - mH, canvas);
-                            drawShapeManually(1, (mW * 2) / 5, bonusShapesFalling - mH, canvas);
-                            drawShapeManually(1, (mW * 3) / 5, bonusShapesFalling - mH, canvas);
-                            drawShapeManually(1, (mW * 4) / 5, bonusShapesFalling - mH, canvas);
+                if (bonusAnimateCount < 2000) {
+                    for (int ii = 0; ii < 5; ii++) {
+                        int howMuch = 0;
+                        if (ii == 0) {
+                            howMuch = 100;
                         }
-                        if (bonusShapesFalling2 >= mH - 200 && bonusShapesFalling2 < mH) {
-                            drawBonusShapes(canvas, 2, bonusShapesFalling2);
+                        if (ii == 1) {
+                            howMuch = 200;
                         }
-                        if (bonusShapesFalling3 >= mH - 100 && bonusShapesFalling3 < mH) {
-                            drawBonusShapes(canvas, 3, bonusShapesFalling3);
+                        if (ii == 2) {
+                            howMuch = 100;
                         }
-                        if (bonusShapesFalling4 >= mH - 150 && bonusShapesFalling4 < mH) {
-                            drawBonusShapes(canvas, 4, bonusShapesFalling4);
+                        if (ii == 3) {
+                            howMuch = 150;
                         }
-
-                        if (bonusShapesFalling5 >= mH - 100 && bonusShapesFalling5 < mH) {
-                           drawBonusShapes(canvas, 5, bonusShapesFalling5);
+                        if (ii == 4) {
+                            howMuch = 100;
+                        }
+                        if (bonusShapesFalling[ii] >= mH - howMuch && bonusShapesFalling[ii] < mH) {
+                            drawBonusShapes(canvas, ii + 1, bonusShapesFalling[ii]);
                         }
                     }
-
+                }
 
 
                 for (int ii = 0; ii < 5; ii++) {
-                        drawShapeManually(1, bonusAnimateX, bonusShapesFalling, canvas);
-                        drawShapeManually(2, bonusAnimateX, bonusShapesFalling2, canvas);
-                        drawShapeManually(3, bonusAnimateX, bonusShapesFalling3, canvas);
-                        drawShapeManually(4, bonusAnimateX, bonusShapesFalling4, canvas);
-                        drawShapeManually(5, bonusAnimateX, bonusShapesFalling5, canvas);
-                    //drawShapeManually(1, bonusAnimateX, bonusShapesFalling + 100, canvas);
-                    //drawShapeManually(2, bonusAnimateX, bonusShapesFalling2 + 200, canvas);
-                    //drawShapeManually(3, bonusAnimateX, bonusShapesFalling3 + 100, canvas);
-                    //drawShapeManually(4, bonusAnimateX, bonusShapesFalling4 + 150, canvas);
-                    //drawShapeManually(5, bonusAnimateX, bonusShapesFalling5 + 100, canvas);
-                    bonusAnimateX += (mW/5);
+                    for (int ii2 = 0; ii2 < 5; ii2++) {
+                        drawShapeManually(ii + 1, bonusAnimateX, bonusShapesFalling[ii], canvas);
+                    }
+                    bonusAnimateX += (mW / 5);
                 }
                 bonusAnimateX = 0;
-                if (bonusAnimateCount >= 2000 && bonusAnimateCount < 10000) {
+                if (bonusAnimateCount < 10000) {
                     Typeface bold = Typeface.DEFAULT_BOLD;
                     mTextPaint.setTypeface(bold);
                     mTextPaint.setTextSize(150);
-                    mTextPaint.setColor(Color.RED);
-                    canvas.drawText("B", 0, mH/2 + bounceLetter.b, mTextPaint);
-                    if (bonusAnimateCount == 2000) {
-                        mHandler.post(bounceAnimation);
-                        whichBounce = 1;
-                    }
-                    if (bonusAnimateCount >= 2500) {
-                        mTextPaint.setColor(Color.YELLOW);
-                        canvas.drawText("0", (mW*2)/12, mH/2 + bounceLetter.o, mTextPaint);
-                        if (bonusAnimateCount == 2500) {
-                            mHandler.post(bounceAnimation);
-                            whichBounce = 2;
-                        }
-                    }
-                    if (bonusAnimateCount >= 3000) {
-                        mTextPaint.setColor(Color.GREEN);
-                        canvas.drawText("N", (mW*4)/12, mH/2 + bounceLetter.n, mTextPaint);
-                        if (bonusAnimateCount == 3000) {
-                            mHandler.post(bounceAnimation);
-                            whichBounce = 3;
-                        }
-                    }
-                    if (bonusAnimateCount >= 3500) {
-                        mTextPaint.setColor(Color.CYAN);
-                        canvas.drawText("U", (mW*6)/12, mH/2 + bounceLetter.u, mTextPaint);
-                        if (bonusAnimateCount == 3500) {
-                            mHandler.post(bounceAnimation);
-                            whichBounce = 4;
-                        }
-                    }
-                    if (bonusAnimateCount >= 4000) {
-                        mTextPaint.setColor(Color.BLUE);
-                        canvas.drawText("S", (mW*8)/12, mH/2 + bounceLetter.s, mTextPaint);
-                        if (bonusAnimateCount == 4000) {
-                            mHandler.post(bounceAnimation);
-                            whichBounce = 5;
-                        }
-                    }
-                    if (bonusAnimateCount >= 4500) {
-                        mTextPaint.setColor(Color.BLACK);
-                        mTextPaint.setTextSize(200);
-                        canvas.drawText("!", (mW*10)/12, mH/2 + bounceLetter.exclamation, mTextPaint);
-                        if (bonusAnimateCount == 4500) {
-                            mHandler.post(bounceAnimation);
-                            whichBounce = 6;
+                    for (int ii = 0; ii < 6; ii++) {
+                        if (bonusAnimateCount >= 2000 + (ii * 500)) {
+                            mTextPaint.setColor(colorBonusArray[ii]);
+                            canvas.drawText(bonusArray[ii], (mW * (ii * 2) / 12), mH / 2 + bounceArray[ii], mTextPaint);
+                            if (bonusAnimateCount == 2000 + (ii * 500)) {
+                                whichBounce = ii + 1;
+                            }
                         }
                     }
                     bold = Typeface.SANS_SERIF;
                     mTextPaint.setTypeface(bold);
                 }
             }
-            mTextPaint.setTextSize(mW/9);
+            mTextPaint.setTextSize(mW / 9);
             if (randomAnimate == 1) {
                 if (letters >= 0) {
                     mSquarePaint2.setColor(Color.GREEN);
-                    if (letters <= 2) {
-                        canvas.drawRect(firstAnimationX.square, firstAnimationY.square - (mW/9), firstAnimationX.square + mW/9, firstAnimationY.square, mSquarePaint2);
-                    } else {
-                        explosion(0, 0, canvas, explosion.l);
-                    }
-                    if (letters <= 3) {
-                        canvas.drawRect(firstAnimationX.square + mW/9, firstAnimationY.square - mW/9, firstAnimationX.square + ((mW/9)*2), firstAnimationY.square, mSquarePaint2);
-                    } else {
-                        explosion( (mW/9), 0, canvas, explosion.e);
-                    }
-                    if (letters <= 4) {
-                        canvas.drawRect(firstAnimationX.square + ((mW/9)*2), firstAnimationY.square - ((mW/9)), firstAnimationX.square + ((mW/9)*3), firstAnimationY.square, mSquarePaint2);
-                    } else {
-                        explosion( (mW/9)*2, 0, canvas, explosion.v);
-                    }
-                    if (letters <= 5) {
-                        canvas.drawRect(firstAnimationX.square + ((mW/9)*3), firstAnimationY.square - ((mW/9)), firstAnimationX.square + ((mW/9)*4), firstAnimationY.square, mSquarePaint2);
-                    } else {
-                        explosion((mW/9)*3, 0, canvas, explosion.e2);
+                    for (int ii = 0; ii < 4; ii++) {
+                        if (letters <= ii + 2) {
+                            canvas.drawRect(firstAnimationArray[0].x + (ii * (mW / 9)), firstAnimationArray[0].y - (mW / 9), firstAnimationArray[0].x + mW / 9 + (ii * (mW / 9)), firstAnimationArray[0].y, mSquarePaint2);
+                        } else {
+                            explosion((mW / 9) * ii, 0, canvas, explosionArray[ii]);
+                        }
                     }
                 }
+
                 if (letters >= 1) {
                     mSquarePaint2.setColor(Color.BLUE);
-                    if (letters <= 6) {
-                        canvas.drawRect(firstAnimationX.square + ((mW/9)*4), firstAnimationY.t - ((mW/9)), firstAnimationX.square + ((mW/9)*5), firstAnimationY.t, mSquarePaint2);
-                    } else {
-                        explosion((mW/9)*4, 0, canvas, explosion.l2);
+                    for (int ii = 0; ii < 3; ii++) {
+                        if (ii + 6 != 7) {
+                            if (letters <= ii + 6) {
+                                canvas.drawRect(firstAnimationArray[0].x + ((ii + 4) * (mW / 9)), firstAnimationArray[1].y - (mW / 9), firstAnimationArray[0].x + mW / 9 + ((ii + 4) * (mW / 9)), firstAnimationArray[1].y, mSquarePaint2);
+                            } else {
+                                explosion((mW / 9) * (ii + 4), 0, canvas, explosionArray[ii + 5]);
+                            }
+                        } else {
+                            if (letters <= 7) {
+                                canvas.drawRect(firstAnimationArray[0].x + (5 * (mW / 9)), firstAnimationArray[1].y - (mW / 9), firstAnimationArray[0].x + (6 * mW) / 9, firstAnimationArray[1].y, mSquarePaint2);
+                                canvas.drawRect(firstAnimationArray[0].x + (5 * (mW / 9)), firstAnimationArray[1].y - ((mW / 9) * 2), firstAnimationArray[0].x + (6 * mW) / 9, firstAnimationArray[1].y - (mW / 9), mSquarePaint2);
+                            } else {
+                                explosion((mW / 9) * (ii + 4), 0, canvas, explosionArray[6]);
+                                explosion((mW / 9) * (ii + 4), mW / 9, canvas, explosionArray[7]);
+                            }
+                        }
                     }
-                    if (letters <= 7) {
-                        canvas.drawRect(firstAnimationX.square + ((mW/9)*5), firstAnimationY.t - ((mW/9)), firstAnimationX.square + ((mW/9)*6), firstAnimationY.t, mSquarePaint2);
-                        canvas.drawRect(firstAnimationX.square + ((mW/9)*5), firstAnimationY.t - ((mW/9)*2), firstAnimationX.square + ((mW/9)*6), firstAnimationY.t - ((mW/9)), mSquarePaint2);
-                    } else {
-                        explosion((mW/9)*5, 0, canvas, explosion.u);
-                        explosion((mW/9)*5, 55, canvas, explosion.p);
+                }
+                for (int ii = 0; ii < 8; ii++) {
+                    if (letters >= ii + 2) {
+                        canvas.drawText(levelUpArray[ii], (float) firstAnimationArray[2].x + ((mW / 11) * (ii + 1)), (float) firstAnimationArray[ii + 2].y, mTextPaint);
                     }
-                    if (letters <= 8) {
-                        canvas.drawRect(firstAnimationX.square + ((mW/9)*6), firstAnimationY.t - ((mW/9)), firstAnimationX.square + ((mW/9)*7), firstAnimationY.t, mSquarePaint2);
-                    } else {
-                        explosion((mW/9)*6, 0, canvas, explosion.exclamation);
-                    }
-                }
-                if (letters >= 2) {
-                    canvas.drawText("L", (float)firstAnimationX.l + ((mW/11)), (float)firstAnimationY.l, mTextPaint);
-                }
-                if (letters >= 3) {
-                    canvas.drawText("E", (float)firstAnimationX.l + ((mW/11)*2), (float)firstAnimationY.e, mTextPaint);
-                }
-                if (letters >= 4) {
-                    canvas.drawText("V", (float)firstAnimationX.l + ((mW/11)*3), (float)firstAnimationY.v, mTextPaint);
-                }
-                if (letters >= 5) {
-                    canvas.drawText("E", (float)firstAnimationX.l+ ((mW/11)*4), (float)firstAnimationY.e2, mTextPaint);
-                }
-                if (letters >= 6) {
-                    canvas.drawText("L", (float)firstAnimationX.l+ ((mW/11)*5), (float)firstAnimationY.l2, mTextPaint);
-                }
-                if (letters >= 7) {
-                    canvas.drawText("U", (float)firstAnimationX.l+ ((mW/11)*6), (float)firstAnimationY.u, mTextPaint);
-                }
-                if (letters >= 8) {
-                    canvas.drawText("P", (float)firstAnimationX.l+ ((mW/11)*7), (float)firstAnimationY.p, mTextPaint);
-                }
-                if (letters >= 9) {
-                    canvas.drawText("!", (float)firstAnimationX.l+ ((mW/11)*8), (float)firstAnimationY.exclamation, mTextPaint);
                 }
                 //canvas.drawText("R", (float)(Math.sin(angle) * radius), (float)Math.cos(angle) * radius, mTextPaint);
             } else if (randomAnimate == 0) {
-                 if (letters >= 0) {
-                    canvas.drawText("L", (float)firstAnimationX.l, (float)firstAnimationY.l, mTextPaint);
-                }
-                if (letters >= 1) {
-                    canvas.drawText("E", (float)firstAnimationX.e, (float)firstAnimationY.e, mTextPaint);
-                }
-                if (letters >= 2) {
-                    canvas.drawText("V", (float)firstAnimationX.v, (float)firstAnimationY.v, mTextPaint);
-                }
-                if (letters >= 3) {
-                    canvas.drawText("E", (float)firstAnimationX.e2, (float)firstAnimationY.e2, mTextPaint);
-                }
-                if (letters >= 4) {
-                    canvas.drawText("L", (float)firstAnimationX.l2, (float)firstAnimationY.l2, mTextPaint);
-                }
-                if (letters >= 5) {
-                    canvas.drawText("U", (float)firstAnimationX.u, (float)firstAnimationY.u, mTextPaint);
-                }
-                if (letters >= 6) {
-                    canvas.drawText("P", (float)firstAnimationX.p, (float)firstAnimationY.p, mTextPaint);
-                }
-                if (letters >= 7) {
-                    canvas.drawText("!", (float)firstAnimationX.exclamation, (float)firstAnimationY.exclamation, mTextPaint);
+                for (int ii = 0; ii < 8; ii++) {
+                    if (letters >= ii) {
+                        canvas.drawText(levelUpArray[ii], (float) firstAnimationArray[ii + 2].x, (float) firstAnimationArray[ii + 2].y, mTextPaint);
+                    }
                 }
             } else if (randomAnimate == 2) {
                 mTextPaint.setTextSize(font);
                 canvas.drawText("LEVEL UP!", destinationX, destinationY, mTextPaint);
             } else if (randomAnimate == 3) {
-                if (letters >= 4 && firstAnimationY.l != 0 && firstAnimationY.l != destinationY - 10) {
-                    if (clearScreen <= destinationY) {
-                        canvas.drawText("L", (float) destinationX + 10, (float) firstAnimationY.l, mTextPaint);
-                    } else {
-                        canvas.drawText("L", (float) destinationX + 10, (float)clearScreen, mTextPaint);
+                for (int ii = 0; ii < 8; ii++) {
+                    int whichLetter = 0;
+                    if (ii == 0) {
+                        whichLetter = 4;
                     }
-                    if (clearScreen == 0) {
-                        drawAnimate(destinationX + 10, (float) firstAnimationY.l + downL, canvas);
+                    if (ii == 1) {
+                        whichLetter = 6;
                     }
-                } if (letters >= 6 && firstAnimationY.e != 0  && firstAnimationY.e != destinationY - 10) {
-                    if (clearScreen <= destinationY) {
-                        canvas.drawText("E", (float) destinationX + 75, (float) firstAnimationY.e, mTextPaint);
-                    } else {
-                        canvas.drawText("E", (float) destinationX + 75, (float) clearScreen, mTextPaint);
+                    if (ii == 2) {
+                        whichLetter = 0;
                     }
-                    if (clearScreen == 0) {
-                    drawAnimate(destinationX + 75, (float) firstAnimationY.e + downE, canvas); }
-                }if (letters >= 0 && firstAnimationY.v != 0  && firstAnimationY.v != destinationY - 10) {
-                    if (clearScreen <= destinationY ) {
-                        canvas.drawText("V", (float) destinationX + 140, (float) firstAnimationY.v, mTextPaint);
-                    } else {
-                          canvas.drawText("V", (float) destinationX + 140, (float)clearScreen, mTextPaint);
+                    if (ii == 3) {
+                        whichLetter = 7;
                     }
-                    if (clearScreen == 0) {drawAnimate(destinationX + 140, (float) firstAnimationY.v + downV, canvas);}
-                } if (letters >= 7 && firstAnimationY.e2 != 0  && firstAnimationY.e2 != destinationY - 10) {
-                    if (clearScreen <= destinationY) {
-                        canvas.drawText("E", (float) destinationX + 215, (float) firstAnimationY.e2, mTextPaint);
-                    } else {
-                         canvas.drawText("E", (float) destinationX + 215, (float)clearScreen, mTextPaint);
+                    if (ii == 4) {
+                        whichLetter = 2;
                     }
-                    if (clearScreen == 0) {drawAnimate(destinationX + 215, (float) firstAnimationY.e2 + downE2, canvas);}
-                }if (letters >= 2 && firstAnimationY.l2 != 0  && firstAnimationY.l2 != destinationY - 10) {
-                    if (clearScreen <= destinationY) {
-                        canvas.drawText("L", (float) destinationX + 290, (float) firstAnimationY.l2, mTextPaint);
-                    } else {
-                         canvas.drawText("L", (float) destinationX + 290, (float)clearScreen, mTextPaint);
+                    if (ii == 5) {
+                        whichLetter = 3;
                     }
-                    if (clearScreen == 0) {drawAnimate(destinationX + 290, (float) firstAnimationY.l2 + downL2, canvas);}
-                } if (letters >= 3 && firstAnimationY.u != 0  && firstAnimationY.u != destinationY - 10) {
-                    if (clearScreen <= destinationY) {
-                        canvas.drawText("U", (float) destinationX + 405, (float) firstAnimationY.u, mTextPaint);
-                    } else {
-                        canvas.drawText("U", (float) destinationX + 405, (float)clearScreen, mTextPaint);
+                    if (ii == 6) {
+                        whichLetter = 5;
                     }
-                    if (clearScreen == 0) {drawAnimate(destinationX + 405, (float) firstAnimationY.u + downU, canvas);}
-                } if (letters >= 5 && firstAnimationY.p != 0  && firstAnimationY.p != destinationY - 10) {
-                    if (clearScreen <= destinationY) {
-                        canvas.drawText("P", (float) destinationX + 480, (float) firstAnimationY.p, mTextPaint);
-                    } else {
-                           canvas.drawText("P", (float) destinationX + 480, (float)clearScreen, mTextPaint);
+                    if (ii == 7) {
+                        whichLetter = 1;
                     }
-                    if (clearScreen == 0) {drawAnimate(destinationX + 480, (float) firstAnimationY.p + downP, canvas);}
-                } if (letters >= 1 && firstAnimationY.exclamation != 0  && firstAnimationY.exclamation != destinationY - 10) {
-                    if (clearScreen <= destinationY) {
-                        canvas.drawText("!", (float) destinationX + 555, (float) firstAnimationY.exclamation, mTextPaint);
-                    } else {
-                           canvas.drawText("!", (float) destinationX + 555, (float) clearScreen, mTextPaint);
+                    if (letters >= whichLetter && firstAnimationArray[ii + 2].y != 0 && firstAnimationArray[ii + 2].y != destinationY - 10) {
+                        if (clearScreen <= destinationY) {
+                            canvas.drawText(levelUpArray[ii], (float) destinationX + 10 + (65 * ii), (float) firstAnimationArray[ii + 2].y, mTextPaint);
+                        } else {
+                            canvas.drawText(levelUpArray[ii], (float) destinationX + 10 + (65 * ii), (float) clearScreen, mTextPaint);
+                        }
+                        if (clearScreen == 0) {
+                            drawAnimate(destinationX + 10 + (65 * ii), (float) firstAnimationArray[ii].y + downArray[whichLetter], canvas);
+                        }
                     }
-                    if (clearScreen == 0) {drawAnimate(destinationX + 555, (float) firstAnimationY.exclamation + down, canvas);}
                 }
                 if (clearScreen > 0) {
-                    drawAnimateOpposite(destinationX + 10, (float)clearScreen - 65, canvas);
-                    drawAnimateOpposite(destinationX + 75, (float)clearScreen-65, canvas);
-                    drawAnimateOpposite(destinationX + 140, (float)clearScreen-65, canvas);
-                    drawAnimateOpposite(destinationX + 215, (float)clearScreen-65, canvas);
-                    drawAnimateOpposite(destinationX + 290, (float)clearScreen-65, canvas);
-                    drawAnimateOpposite(destinationX + 405, (float)clearScreen-65, canvas);
-                    drawAnimateOpposite(destinationX + 480, (float)clearScreen-65, canvas);
-                    drawAnimateOpposite(destinationX + 555, (float)clearScreen-65, canvas);
+                    drawAnimateOpposite(destinationX + 10, (float) clearScreen - 65, canvas);
+                    drawAnimateOpposite(destinationX + 75, (float) clearScreen - 65, canvas);
+                    drawAnimateOpposite(destinationX + 140, (float) clearScreen - 65, canvas);
+                    drawAnimateOpposite(destinationX + 215, (float) clearScreen - 65, canvas);
+                    drawAnimateOpposite(destinationX + 290, (float) clearScreen - 65, canvas);
+                    drawAnimateOpposite(destinationX + 405, (float) clearScreen - 65, canvas);
+                    drawAnimateOpposite(destinationX + 480, (float) clearScreen - 65, canvas);
+                    drawAnimateOpposite(destinationX + 555, (float) clearScreen - 65, canvas);
                 }
             }
 
-            if ((level == 1 || level == 3 || level == 7) && !isBonusRows) {
-                 RectF rectF = new RectF(hints,550,hints + 75,600);
+            if (whichLevelCluster == 1 && !isBonusRows) {
+                RectF rectF = new RectF(hints, 550, hints + 75, 600);
                 if (numberOfTimes >= 400 && randomAnimate != 3) {
                     if (numberOfTimes == 400) {
                         hints = 0;
                     }
-                    if (hints > (mW/6)*2) {
-                        hints = (mW/6)*2;
+                    if (hints > (mW / 6) * 2) {
+                        hints = (mW / 6) * 2;
                     }
-                    mAnimatePaint.setTextSize((mH/40)*3);
+                    mAnimatePaint.setTextSize((mH / 40) * 3);
                     mAnimatePaint.setColor(Color.BLACK);
                     imageView = getRootView().findViewById(R.id.unlit_light_bulb);
                     //imageView.setImageResource(R.drawable.lit);
-                        imageView.setImageResource(R.drawable.light);
-                    canvas.drawText("HINTS!", hints, (mH/5)*3 + (mH/15), mAnimatePaint);
-                } if (numberOfTimes >= 1050 && randomAnimate == 3) {
+                    imageView.setImageResource(R.drawable.light);
+                    canvas.drawText("HINTS!", hints, (mH / 5) * 3 + (mH / 15), mAnimatePaint);
+                }
+                if (numberOfTimes >= 1050 && randomAnimate == 3) {
                     if (numberOfTimes == 1050) {
                         hints = 0;
                     }
-                    if (hints > (mW/6)*2) {
-                        hints = (mW/6)*2;
+                    if (hints > (mW / 6) * 2) {
+                        hints = (mW / 6) * 2;
                     }
-                    mAnimatePaint.setTextSize((mH/40)*3);
+                    mAnimatePaint.setTextSize((mH / 40) * 3);
                     mAnimatePaint.setColor(Color.BLACK);
                     imageView = getRootView().findViewById(R.id.unlit_light_bulb);
                     //imageView.setImageResource(R.drawable.lit);
-                        imageView.setImageResource(R.drawable.light);
-                    canvas.drawText("HINTS!", hints, (mH/5)*3 + (mH/15), mAnimatePaint);
+                    imageView.setImageResource(R.drawable.light);
+                    canvas.drawText("HINTS!", hints, (mH / 5) * 3 + (mH / 15), mAnimatePaint);
                 }
             }
-            if ((level == 2 || level == 4 || level == 6) && !isBonusRows) {
+            if (whichLevelCluster == 2 && !isBonusRows) {
                 if (numberOfTimes >= 395 && numberOfTimes < 400) {
-                    canvas.drawText("H", 1,2,mTextPaint);
+                    canvas.drawText("H", 1, 2, mTextPaint);
                 }
                 if (numberOfTimes >= 400) {
                     if (numberOfTimes >= 395 && numberOfTimes <= 405) {
@@ -1427,29 +1089,29 @@ public class TetrisGrid extends View {
                         newText = 0;
                     }
 
-                    if (newText > (mH/3)*2) {
-                        newText = (mH/3)*2;
+                    if (newText > (mH / 3) * 2) {
+                        newText = (mH / 3) * 2;
                     }
-                    if (newShape >= (mH/3)*2) {
-                        newShape = (mH/3)*2 - 1;
+                    if (newShape >= (mH / 3) * 2) {
+                        newShape = (mH / 3) * 2 - 1;
                     }
-                    mTextPaint.setTextSize(mW/10);
-                    canvas.drawText("NEW SHAPE!", mW/5, newText, mTextPaint);
-                    boxDimension = mW/10;
+                    mTextPaint.setTextSize(mW / 10);
+                    canvas.drawText("NEW SHAPE!", mW / 5, newText, mTextPaint);
+                    boxDimension = mW / 10;
                     if (level == 2) {
                         mSquarePaint2.setColor(Color.BLUE);
 
-                        canvas.drawRect(mW/3, newShape - (boxDimension*2), (mW/3)+(boxDimension), newShape - (boxDimension), mSquarePaint2);
-                        canvas.drawRect((mW/3)+boxDimension, newShape - (boxDimension*2), (mW/3)+(boxDimension*2), newShape - (boxDimension), mSquarePaint2);
-                        canvas.drawRect((mW/3)+boxDimension, newShape - (boxDimension*3), (mW/3)+(boxDimension*2), newShape - (boxDimension*2), mSquarePaint2);
-                        canvas.drawRect((mW/3)+(boxDimension*2), newShape - (boxDimension*2), (mW/3)+(boxDimension*3), newShape - (boxDimension), mSquarePaint2);
+                        canvas.drawRect(mW / 3, newShape - (boxDimension * 2), (mW / 3) + (boxDimension), newShape - (boxDimension), mSquarePaint2);
+                        canvas.drawRect((mW / 3) + boxDimension, newShape - (boxDimension * 2), (mW / 3) + (boxDimension * 2), newShape - (boxDimension), mSquarePaint2);
+                        canvas.drawRect((mW / 3) + boxDimension, newShape - (boxDimension * 3), (mW / 3) + (boxDimension * 2), newShape - (boxDimension * 2), mSquarePaint2);
+                        canvas.drawRect((mW / 3) + (boxDimension * 2), newShape - (boxDimension * 2), (mW / 3) + (boxDimension * 3), newShape - (boxDimension), mSquarePaint2);
                     }
                     if (level == 4) {
                         mSquarePaint2.setColor(Color.MAGENTA);
-                        canvas.drawRect((mW/3), newShape - (boxDimension*2), (mW/3)+(boxDimension), newShape - (boxDimension), mSquarePaint2);
-                        canvas.drawRect((mW/3)+(boxDimension), newShape - (boxDimension*2), (mW/3)+(boxDimension*2), newShape - (boxDimension), mSquarePaint2);
-                        canvas.drawRect((mW/3), newShape - (boxDimension*3), (mW/3)+(boxDimension), newShape - (boxDimension*2), mSquarePaint2);
-                        canvas.drawRect((mW/3)+(boxDimension*2), newShape - (boxDimension*2), (mW/3)+(boxDimension*3), newShape - (boxDimension), mSquarePaint2);
+                        canvas.drawRect((mW / 3), newShape - (boxDimension * 2), (mW / 3) + (boxDimension), newShape - (boxDimension), mSquarePaint2);
+                        canvas.drawRect((mW / 3) + (boxDimension), newShape - (boxDimension * 2), (mW / 3) + (boxDimension * 2), newShape - (boxDimension), mSquarePaint2);
+                        canvas.drawRect((mW / 3), newShape - (boxDimension * 3), (mW / 3) + (boxDimension), newShape - (boxDimension * 2), mSquarePaint2);
+                        canvas.drawRect((mW / 3) + (boxDimension * 2), newShape - (boxDimension * 2), (mW / 3) + (boxDimension * 3), newShape - (boxDimension), mSquarePaint2);
 
                     }
                     if (level == 6) {
@@ -1459,10 +1121,10 @@ public class TetrisGrid extends View {
                         canvas.drawRect(400, newShape - 225, 475, newShape - 150, mSquarePaint2);
                         canvas.drawRect(400, newShape - 150, 475, newShape - 75, mSquarePaint2);
                     }
-                    boxDimension = mW/22;
+                    boxDimension = mW / 22;
                 }
             }
-            if ((level == 5 || level == 8 || level == 9) && !isBonusRows) {
+            if (whichLevelCluster == 3 && !isBonusRows) {
                 if (lightRay < 400) {
                     if (!isShaking) {
                         if (lightRay >= 100) {
@@ -1496,7 +1158,8 @@ public class TetrisGrid extends View {
                     if (bounce == 30) {
                         isUp = false;
                     }
-                } if (!isUp) {
+                }
+                if (!isUp) {
                     bounce -= 5;
                     if (bounce == -50) {
                         isUp = true;
@@ -1529,89 +1192,101 @@ public class TetrisGrid extends View {
                 mAnimatePaint.setStyle(Paint.Style.FILL);
                 mGridPaint.setColor(Color.BLACK);
                 if (lightRay < 400) {
-                if (lightRay >= 100) {
-                    canvas.save();
-                    canvas.rotate(angle2, mW/2, mH/2);
-                    color = Color.MAGENTA;
-                    mAnimatePaint.setColor(color);
-                    canvas.drawRect((mW/9)*4 - rectWidth, -mH/2, mW/2 + rectWidth, (mH/7)*4, mAnimatePaint);
-                    canvas.restore();
-                } if (lightRay >= 150) {
+                    if (lightRay >= 100) {
                         canvas.save();
-                        canvas.rotate(angle2 + 45, mW/2, mH/2);
-                    color = Color.RED;
-                        mAnimatePaint.setColor(color);
-                        canvas.drawRect((mW/9)*4 - rectWidth, -mH/2, mW/2 + rectWidth, (mH/7)*4, mAnimatePaint);
-                        canvas.restore();
-                } if (lightRay >= 200) {
-                        canvas.save();
-                        canvas.rotate(angle2 + 90, mW/2, mH/2);
-                    color = Color.YELLOW;
-                        mAnimatePaint.setColor(color);
-                        canvas.drawRect((mW/9)*4 - rectWidth, -mH/2, mW/2 + rectWidth, (mH/7)*4, mAnimatePaint);
-                        canvas.restore();
-                } if(lightRay >= 250) {
-                        canvas.save();
-                        canvas.rotate(angle2 + 135, mW/2, mH/2);
-                    color = Color.GREEN;
-                        mAnimatePaint.setColor(color);
-                        canvas.drawRect((mW/9)*4 - rectWidth, -mH/2, mW/2 + rectWidth, (mH/7)*4, mAnimatePaint);
-                        canvas.restore();
-                } if (lightRay >= 290) {
-                        canvas.save();
-                        canvas.rotate(angle2 + 180, mW/2, mH/2);
-                    color = Color.CYAN;
-                        mAnimatePaint.setColor(color);
-                        canvas.drawRect((mW/9)*4 - rectWidth, -mH/2, mW/2 + rectWidth, (mH/7)*4, mAnimatePaint);
-                        canvas.restore();
-                } if (lightRay >= 320) {
-                        canvas.save();
-                        canvas.rotate(angle2 + 225, mW/2, mH/2);
-                    color = Color.BLUE;
-                        mAnimatePaint.setColor(color);
-                        canvas.drawRect((mW/9)*4 - rectWidth, -mH/2, mW/2 + rectWidth, (mH/7)*4, mAnimatePaint);
-                        canvas.restore();
-                } if (lightRay >= 340) {
-                        canvas.save();
-                        canvas.rotate(angle2 + 270, mW/2, mH/2);
+                        canvas.rotate(angle2, mW / 2, mH / 2);
                         color = Color.MAGENTA;
                         mAnimatePaint.setColor(color);
-                        canvas.drawRect((mW/9)*4 - rectWidth, -mH/2, mW/2 + rectWidth, (mH/7)*4, mAnimatePaint);
+                        canvas.drawRect((mW / 9) * 4 - rectWidth, -mH / 2, mW / 2 + rectWidth, (mH / 7) * 4, mAnimatePaint);
                         canvas.restore();
-                } if (lightRay >= 350) {
+                    }
+                    if (lightRay >= 150) {
                         canvas.save();
-                        canvas.rotate(angle2 + 315, mW/2, mH/2);
+                        canvas.rotate(angle2 + 45, mW / 2, mH / 2);
                         color = Color.RED;
                         mAnimatePaint.setColor(color);
-                        canvas.drawRect((mW/9)*4 - rectWidth, -mH/2, mW/2 + rectWidth, (mH/7)*4, mAnimatePaint);
+                        canvas.drawRect((mW / 9) * 4 - rectWidth, -mH / 2, mW / 2 + rectWidth, (mH / 7) * 4, mAnimatePaint);
                         canvas.restore();
-                }
+                    }
+                    if (lightRay >= 200) {
+                        canvas.save();
+                        canvas.rotate(angle2 + 90, mW / 2, mH / 2);
+                        color = Color.YELLOW;
+                        mAnimatePaint.setColor(color);
+                        canvas.drawRect((mW / 9) * 4 - rectWidth, -mH / 2, mW / 2 + rectWidth, (mH / 7) * 4, mAnimatePaint);
+                        canvas.restore();
+                    }
+                    if (lightRay >= 250) {
+                        canvas.save();
+                        canvas.rotate(angle2 + 135, mW / 2, mH / 2);
+                        color = Color.GREEN;
+                        mAnimatePaint.setColor(color);
+                        canvas.drawRect((mW / 9) * 4 - rectWidth, -mH / 2, mW / 2 + rectWidth, (mH / 7) * 4, mAnimatePaint);
+                        canvas.restore();
+                    }
+                    if (lightRay >= 290) {
+                        canvas.save();
+                        canvas.rotate(angle2 + 180, mW / 2, mH / 2);
+                        color = Color.CYAN;
+                        mAnimatePaint.setColor(color);
+                        canvas.drawRect((mW / 9) * 4 - rectWidth, -mH / 2, mW / 2 + rectWidth, (mH / 7) * 4, mAnimatePaint);
+                        canvas.restore();
+                    }
+                    if (lightRay >= 320) {
+                        canvas.save();
+                        canvas.rotate(angle2 + 225, mW / 2, mH / 2);
+                        color = Color.BLUE;
+                        mAnimatePaint.setColor(color);
+                        canvas.drawRect((mW / 9) * 4 - rectWidth, -mH / 2, mW / 2 + rectWidth, (mH / 7) * 4, mAnimatePaint);
+                        canvas.restore();
+                    }
+                    if (lightRay >= 340) {
+                        canvas.save();
+                        canvas.rotate(angle2 + 270, mW / 2, mH / 2);
+                        color = Color.MAGENTA;
+                        mAnimatePaint.setColor(color);
+                        canvas.drawRect((mW / 9) * 4 - rectWidth, -mH / 2, mW / 2 + rectWidth, (mH / 7) * 4, mAnimatePaint);
+                        canvas.restore();
+                    }
+                    if (lightRay >= 350) {
+                        canvas.save();
+                        canvas.rotate(angle2 + 315, mW / 2, mH / 2);
+                        color = Color.RED;
+                        mAnimatePaint.setColor(color);
+                        canvas.drawRect((mW / 9) * 4 - rectWidth, -mH / 2, mW / 2 + rectWidth, (mH / 7) * 4, mAnimatePaint);
+                        canvas.restore();
+                    }
 
                     if (colors >= 0) {
                         mAnimatePaint.setColor(Color.MAGENTA);
-                    } if (colors >= 2) {
+                    }
+                    if (colors >= 2) {
                         mAnimatePaint.setColor(Color.RED);
-                    } if (colors >= 4) {
+                    }
+                    if (colors >= 4) {
                         mAnimatePaint.setColor(Color.YELLOW);
-                    } if (colors >= 6) {
+                    }
+                    if (colors >= 6) {
                         mAnimatePaint.setColor(Color.GREEN);
-                    } if (colors >= 8) {
+                    }
+                    if (colors >= 8) {
                         mAnimatePaint.setColor(Color.WHITE);
-                    } if (colors >= 10) {
+                    }
+                    if (colors >= 10) {
                         mAnimatePaint.setColor(Color.BLUE);
                     }
-                    canvas.drawCircle(mW/2, mH/2 - shaking, powerX + 100, mAnimatePaint);
+                    canvas.drawCircle(mW / 2, mH / 2 - shaking, powerX + 100, mAnimatePaint);
                     if (lightRay >= 150) {
-                        canvas.drawLine(mW/2, (mH/2)-200 - shaking, mW/2, (mH/2)+200 - shaking, mGridPaint);
+                        canvas.drawLine(mW / 2, (mH / 2) - 200 - shaking, mW / 2, (mH / 2) + 200 - shaking, mGridPaint);
                     }
                     if (lightRay >= 250) {
-                        canvas.drawLine(mW/2-200, mH/2 - shaking, mW/2+200, mH/2 - shaking, mGridPaint);
+                        canvas.drawLine(mW / 2 - 200, mH / 2 - shaking, mW / 2 + 200, mH / 2 - shaking, mGridPaint);
                     }
                     if (lightRay >= 320) {
-                        canvas.drawLine(mW/2-140, (mH/2)-140 - shaking, mW/2+140, mH/2+140- shaking, mGridPaint);
+                        canvas.drawLine(mW / 2 - 140, (mH / 2) - 140 - shaking, mW / 2 + 140, mH / 2 + 140 - shaking, mGridPaint);
                     }
                     if (lightRay >= 350) {
-                        canvas.drawLine(mW/2-140, mH/2+140 - shaking, mW/2+140, mH/2-140 - shaking, mGridPaint);
+                        canvas.drawLine(mW / 2 - 140, mH / 2 + 140 - shaking, mW / 2 + 140, mH / 2 - 140 - shaking, mGridPaint);
                     }
                     shaking = 0;
                 }
@@ -1619,106 +1294,93 @@ public class TetrisGrid extends View {
                 if (lightRay >= 400 && shaking < mH) {
                     if (colors >= 0) {
                         mAnimatePaint.setColor(Color.MAGENTA);
-                    } if (colors >= 2) {
+                    }
+                    if (colors >= 2) {
                         mAnimatePaint.setColor(Color.RED);
-                    } if (colors >= 4) {
+                    }
+                    if (colors >= 4) {
                         mAnimatePaint.setColor(Color.YELLOW);
-                    } if (colors >= 6) {
+                    }
+                    if (colors >= 6) {
                         mAnimatePaint.setColor(Color.GREEN);
-                    } if (colors >= 8) {
+                    }
+                    if (colors >= 8) {
                         mAnimatePaint.setColor(Color.WHITE);
-                    } if (colors >= 10) {
+                    }
+                    if (colors >= 10) {
                         mAnimatePaint.setColor(Color.BLUE);
                     }
-                    boom = new RectF(mW/2 - 200, mH/2 - 200 - shaking, mW/2 + 200, mH/2 + 200 - shaking);
+                    boom = new RectF(mW / 2 - 200, mH / 2 - 200 - shaking, mW / 2 + 200, mH / 2 + 200 - shaking);
                     canvas.drawArc(boom, 270, 45, true, mAnimatePaint);
-                    boom = new RectF(mW/2 - 200 + shaking, mH/2 - 200 - shaking, mW/2 + 200 + shaking, mH/2 + 200 - shaking);
+                    boom = new RectF(mW / 2 - 200 + shaking, mH / 2 - 200 - shaking, mW / 2 + 200 + shaking, mH / 2 + 200 - shaking);
                     canvas.drawArc(boom, 315, 45, true, mAnimatePaint);
-                    boom = new RectF(mW/2 - 200 + shaking, mH/2 - 200, mW/2 + 200 + shaking, mH/2 + 200);
+                    boom = new RectF(mW / 2 - 200 + shaking, mH / 2 - 200, mW / 2 + 200 + shaking, mH / 2 + 200);
                     canvas.drawArc(boom, 0, 45, true, mAnimatePaint);
-                    boom = new RectF(mW/2 - 200 + shaking, mH/2 - 200 + shaking, mW/2 + 200 + shaking, mH/2 + 200 + shaking);
+                    boom = new RectF(mW / 2 - 200 + shaking, mH / 2 - 200 + shaking, mW / 2 + 200 + shaking, mH / 2 + 200 + shaking);
                     canvas.drawArc(boom, 45, 45, true, mAnimatePaint);
-                    boom = new RectF(mW/2 - 200, mH/2 - 200 + shaking, mW/2 + 200, mH/2 + 200 + shaking);
+                    boom = new RectF(mW / 2 - 200, mH / 2 - 200 + shaking, mW / 2 + 200, mH / 2 + 200 + shaking);
                     canvas.drawArc(boom, 90, 45, true, mAnimatePaint);
-                    boom = new RectF(mW/2 - 200 - shaking, mH/2 - 200 + shaking, mW/2 + 200 - shaking, mH/2 + 200 + shaking);
+                    boom = new RectF(mW / 2 - 200 - shaking, mH / 2 - 200 + shaking, mW / 2 + 200 - shaking, mH / 2 + 200 + shaking);
                     canvas.drawArc(boom, 135, 45, true, mAnimatePaint);
-                    boom = new RectF(mW/2 - 200 - shaking, mH/2 - 200, mW/2 + 200 - shaking, mH/2 + 200);
+                    boom = new RectF(mW / 2 - 200 - shaking, mH / 2 - 200, mW / 2 + 200 - shaking, mH / 2 + 200);
                     canvas.drawArc(boom, 180, 45, true, mAnimatePaint);
-                    boom = new RectF(mW/2 - 200 - shaking, mH/2 - 200 - shaking, mW/2 + 200 - shaking, mH/2 + 200 - shaking);
+                    boom = new RectF(mW / 2 - 200 - shaking, mH / 2 - 200 - shaking, mW / 2 + 200 - shaking, mH / 2 + 200 - shaking);
                     canvas.drawArc(boom, 225, 45, true, mAnimatePaint);
 
                 }
-                    if (lightRay > 400 && shaking >= 100 && lightRay < 500) {
-                    if (bounce >= 0) {
-                        if (!timeStopPressed && !timeStopUsed) {
-                            canvas.drawText("?", mW / 4, mH / 2 - bounce, mTextPaint);
-                        }
-                        if (!columnMadnessPressed && !columnMadnessUsed) {
-                            canvas.drawText("?", mW / 2, mH / 2 - bounce, mTextPaint);
-                        }
-                        if (!scoreBoostPressed && !scoreBoostUsed) {
-                            canvas.drawText("?", (mW / 4) + (mW / 2), mH / 2 - bounce, mTextPaint);
-                        }
-                    } else {
-                        if (!timeStopPressed && !timeStopUsed) {
-                            canvas.drawText("?", mW / 4, mH / 2, mTextPaint);
-                        }
-                        if (!columnMadnessPressed && !columnMadnessUsed) {
-                            canvas.drawText("?", mW / 2, mH / 2, mTextPaint);
-                        }
-                        if (!scoreBoostPressed && !scoreBoostUsed) {
-                            canvas.drawText("?", (mW / 4) + (mW / 2), mH / 2, mTextPaint);
+                if (lightRay > 400 && shaking >= 100 && lightRay < 500) {
+                    for (int ii = 0; ii < 3; ii++) {
+                        if (!powerPressed[ii] && !powerPressed[ii + 6]) {
+                            canvas.drawText("?", (mW / 4) * (ii + 1), mH / 2 - bounce, mTextPaint);
                         }
                     }
                 }
-                    if (lightRay >= 500) {
-                        activateTimeStop = true;
-                        activateScoreBoost = true;
-                        activateColumnMadness = true;
-                        if (!timeStopPressed && !timeStopUsed) {
-                            mTextPaint.setTextSize(30);
-                            mGridPaint.setColor(Color.BLUE);
-                            mTextPaint.setColor(Color.BLACK);
-                            drawTimeStop(canvas, mW / 10, mH / 2, 50);
-                            canvas.drawText("TIME STOP", mW / 10 - 60, mH / 2 - 75, mTextPaint);
-
-                            mTextPaint.setTextSize(30);
-                            canvas.drawText("DURATION:", mW / 6 - 100, mH / 2 + 100, mTextPaint);
-                            canvas.drawText("15 SECONDS", mW / 6 - 100, mH / 2 + 130, mTextPaint);
-                        } if (!columnMadnessPressed && !columnMadnessUsed) {
-                            mAnimatePaint.setColor(Color.GREEN);
-                            mGridPaint.setColor(Color.BLACK);
-                            mTextPaint.setTextSize(30);
-                            canvas.drawText("COLUMN", mW / 3 + 10, mH / 2 - 90, mTextPaint);
-                            canvas.drawText("MADNESS", mW / 3 + 10, mH / 2 - 60, mTextPaint);
-                            drawColumnMadness(canvas, mW / 3, mH / 2 - 25, 50);
-                            mTextPaint.setTextSize(30);
-                            mGridPaint.setColor(Color.RED);
-                            canvas.drawText("DURATION:", mW / 3, mH / 2 + 100, mTextPaint);
-                            canvas.drawText("15 SECONDS", mW / 3, mH / 2 + 130, mTextPaint);
-                        } if (!scoreBoostPressed && !scoreBoostUsed) {
-                            mTextPaint.setTextSize(30);
-                            canvas.drawText("SCORE BOOST", (mW / 4) * 3 - 40, mH / 2 - 75, mTextPaint);
-                            mTextPaint.setTextSize(30);
-                            canvas.drawText("DURATION:", (mW / 4) * 3 - 25, mH / 2 + 100, mTextPaint);
-                            canvas.drawText("30 SECONDS", (mW / 4) * 3 - 25, mH / 2 + 130, mTextPaint);
-                            mTextPaint.setColor(Color.RED);
-                            drawScoreBoost(canvas, (mW / 4) * 3, mH / 2, 50, 45);
-                            mTextPaint.setColor(Color.BLACK);
-                        }
+                if (lightRay >= 500) {
+                    activateTimeStop = true;
+                    activateScoreBoost = true;
+                    activateColumnMadness = true;
+                    if (!powerPressed[0] && !powerPressed[6]) {
+                        mTextPaint.setTextSize(30);
+                        mGridPaint.setColor(Color.BLUE);
+                        mTextPaint.setColor(Color.BLACK);
+                        drawPower(canvas, mW/10, mH/2, 50, 50, 0);
+                        canvas.drawText("TIME STOP", mW / 10 - 60, mH / 2 - 75, mTextPaint);
+                        canvas.drawText("DURATION:", mW / 6 - 100, mH / 2 + 100, mTextPaint);
+                        canvas.drawText("15 SECONDS", mW / 6 - 100, mH / 2 + 130, mTextPaint);
                     }
+                    if (!powerPressed[1] && !powerPressed[7]) {
+                        mAnimatePaint.setColor(Color.GREEN);
+                        mGridPaint.setColor(Color.BLACK);
+                        mTextPaint.setTextSize(30);
+                        canvas.drawText("COLUMN", mW / 3 + 10, mH / 2 - 90, mTextPaint);
+                        canvas.drawText("MADNESS", mW / 3 + 10, mH / 2 - 60, mTextPaint);
+                        drawPower(canvas, mW/3, mH/2-25, 50, 50, 0);
+                        mGridPaint.setColor(Color.RED);
+                        canvas.drawText("DURATION:", mW / 3, mH / 2 + 100, mTextPaint);
+                        canvas.drawText("15 SECONDS", mW / 3, mH / 2 + 130, mTextPaint);
+                    }
+                    if (!powerPressed[2] && !powerPressed[8]) {
+                        mTextPaint.setTextSize(30);
+                        canvas.drawText("SCORE BOOST", (mW / 4) * 3 - 40, mH / 2 - 75, mTextPaint);
+                        canvas.drawText("DURATION:", (mW / 4) * 3 - 25, mH / 2 + 100, mTextPaint);
+                        canvas.drawText("30 SECONDS", (mW / 4) * 3 - 25, mH / 2 + 130, mTextPaint);
+                        mTextPaint.setColor(Color.RED);
+                        drawPower(canvas, (mW/4)*3, mH/2, 50, 50, 45);
+                        mTextPaint.setColor(Color.BLACK);
+                    }
+                }
 
 
             }
         }
         RelativeLayout rLayout = getRootView().findViewById(R.id.touchLayout);
-        if (!isDropShape&&(!timeStopPressed&&!scoreBoostPressed&&!columnMadnessPressed)) {
+        if (!isDropShape && (!powerPressed[0] && !powerPressed[1] && !powerPressed[2])) {
             mTextPaint.setAlpha(10);
         }
-        mTextPaint.setTextSize(mH/23);
-        canvas.drawText("LEVEL " + level, boxDimension * 14 - (boxDimension / 3), mH/16, mTextPaint);
-        mTextPaint.setTextSize(mH/23);
-        canvas.drawText("SCORE " + score, boxDimension * 14 - (boxDimension/3), mH/8, mTextPaint);
+        mTextPaint.setTextSize(mH / 23);
+        canvas.drawText("LEVEL " + level, boxDimension * 14 - (boxDimension / 3), mH / 16, mTextPaint);
+        mTextPaint.setTextSize(mH / 23);
+        canvas.drawText("SCORE " + score, boxDimension * 14 - (boxDimension / 3), mH / 8, mTextPaint);
         //canvas.drawText("" + score, (boxDimension * 16) + (boxDimension * (49/50)), 200, mTextPaint);
         rLayout.setOnTouchListener(new OnTouchListener() {
             @RequiresApi(api = Build.VERSION_CODES.LOLLIPOP)
@@ -1753,42 +1415,36 @@ public class TetrisGrid extends View {
                                 if (y2 - y1 >= MIN_DISTANCE) {
                                     onSwipeBottom();
                                 } else if (y2 == y1 || (y2 - y1 <= 6 && y1 - y2 <= 6 && x2 - x1 <= 6 && x1 - x2 <= 6)) {
-                                    if (!timeStopPressed && !timeStopUsed) {
                                         if (activateTimeStop && (x1 >= mW / 10 - 50 && x1 <= mW / 10 + 50) && (y1 <= mH / 2 + 50 && y1 >= mH / 2 - 50)) {
-                                            timeStopPressed = true;
-                                            timeStopPressed2 = true;
+                                            powerPressed[0] = true;
+                                            powerPressed[3] = true;
                                             activateTimeStop = false;
                                         }
-                                    }
-                                    if (!columnMadnessPressed && !columnMadnessUsed) {
                                         if (activateColumnMadness && (x1 >= mW / 3 && x1 <= mW / 3 + 200) && (y1 <= mH / 2 + 50 && y1 >= mH / 2 - 50)) {
-                                            columnMadnessPressed = true;
-                                            columnMadnessPressed2 = true;
+                                            powerPressed[1] = true;
+                                            powerPressed[4] = true;
                                             activateColumnMadness = false;
                                         }
-                                    }
-                                    if (!scoreBoostPressed && !scoreBoostUsed) {
                                         if (activateScoreBoost && (x1 >= (mW / 4) * 3 && x1 <= (mW / 4) * 3 + 100) && (y1 <= mH / 2 + 50 && y1 >= mH / 2 - 50)) {
-                                            scoreBoostPressed = true;
-                                            scoreBoostPressed2 = true;
+                                            powerPressed[2] = true;
+                                            powerPressed[5] = true;
                                             activateScoreBoost = false;
                                         }
-                                    }
 
-                                    if (timeStopPressed && (x1 >= (mW / 3) * 2 - 35 && x1 <= (mW / 3) * 2 + 35) && (y1 <= (mH / 4) * 3 + 35 && y1 >= (mH / 4) * 3 - 35 && !isLevelUp)) {
-                                        if (!isLevelUp && timeStopDone == 0) {
+                                    if (powerPressed[0] && (x1 >= (mW / 3) * 2 - 35 && x1 <= (mW / 3) * 2 + 35) && (y1 <= (mH / 4) * 3 + 35 && y1 >= (mH / 4) * 3 - 35 && !isLevelUp)) {
+                                        if (!isLevelUp && !powerTimerPosted) {
                                             isDropShape = false;
-                                            mHandler.post(timeStopTimer);
+                                            powerTimerPosted = true;
                                             break;
                                         }
-                                    } else if (columnMadnessPressed && (x1 >= (mW / 3) * 2 + 30 && x1 <= (mW / 3) * 2 + 130) && (y1 <= (mH / 4) * 3 + 100 && y1 >= (mH / 4) * 3 + 50) && !levelUp) {
-                                        if (!isLevelUp && columnMadnessDone == 0) {
-                                            mHandler.post(columnMadnessTimer);
+                                    } else if (powerPressed[1] && (x1 >= (mW / 3) * 2 + 30 && x1 <= (mW / 3) * 2 + 130) && (y1 <= (mH / 4) * 3 + 100 && y1 >= (mH / 4) * 3 + 50) && !isLevelUp) {
+                                        if (!isLevelUp && !powerTimerPosted) {
+                                            powerTimerPosted = true;
                                             break;
                                         }
-                                    } else if (scoreBoostPressed && (x1 >= (mW / 3) * 2 + 25 && x1 <= (mW / 3) * 2 + 95) && (y1 <= (mH / 4) * 3 + 35 && y1 >= (mH / 4) * 3 - 35) && !levelUp) {
-                                        if (!isLevelUp && scoreBoostDone == 0) {
-                                            mHandler.post(scoreBoostTimer);
+                                    } else if (powerPressed[2] && (x1 >= (mW / 3) * 2 + 25 && x1 <= (mW / 3) * 2 + 95) && (y1 <= (mH / 4) * 3 + 35 && y1 >= (mH / 4) * 3 - 35) && !isLevelUp) {
+                                        if (!isLevelUp && !powerTimerPosted) {
+                                            powerTimerPosted = true;
                                             break;
                                         }
                                     } else {
@@ -1822,7 +1478,7 @@ public class TetrisGrid extends View {
 
     }
 
-    void drawBonusShapes (Canvas canvas, int whichShape, int bonusShapesFalling) {
+    void drawBonusShapes(Canvas canvas, int whichShape, int bonusShapesFalling) {
         drawShapeManually(whichShape, 0, bonusShapesFalling - mH, canvas);
         drawShapeManually(whichShape, mW / 5, bonusShapesFalling - mH, canvas);
         drawShapeManually(whichShape, (mW * 2) / 5, bonusShapesFalling - mH, canvas);
@@ -1832,78 +1488,79 @@ public class TetrisGrid extends View {
 
     void drawRect(int color, Canvas canvas) {
         mAnimatePaint.setColor(color);
-        canvas.drawRect((mW/9)*4 - rectWidth, -mH/2, mW/2 + rectWidth, (mH/7)*4, mAnimatePaint);
+        canvas.drawRect((mW / 9) * 4 - rectWidth, -mH / 2, mW / 2 + rectWidth, (mH / 7) * 4, mAnimatePaint);
     }
 
-    void drawTimeStop(Canvas canvas, int x, int y, int radius) {
-        mGridPaint.setColor(Color.BLUE);
-        canvas.drawCircle(x,y,radius, mGridPaint);
-        canvas.drawLine(x,y,x,y-radius, mGridPaint);
-        canvas.drawLine(x,y,x + (radius/2), y, mGridPaint);
+    void drawPower(Canvas canvas, int x, int y, int radius, int boxDimension, int fontSize) {
+        if (powerPressed[0]) {
+            mGridPaint.setColor(Color.BLUE);
+            canvas.drawCircle(x, y, radius, mGridPaint);
+            canvas.drawLine(x, y, x, y - radius, mGridPaint);
+            canvas.drawLine(x, y, x + (radius / 2), y, mGridPaint);
+        } else if (powerPressed[1]) {
+            mAnimatePaint.setColor(Color.GREEN);
+            canvas.drawRect(x, y, x + (boxDimension * 4), y + boxDimension, mAnimatePaint);
+            canvas.drawRect(x, y, x + (boxDimension * 4), y + boxDimension, mGridPaint);
+            canvas.drawLine(x + boxDimension, y, x + boxDimension, y + boxDimension, mGridPaint);
+            canvas.drawLine(x + (boxDimension * 2), y, x + (boxDimension * 2), y + boxDimension, mGridPaint);
+            canvas.drawLine(x + (boxDimension * 3), y, x + (boxDimension * 3), y + boxDimension, mGridPaint);
+        } else if (powerPressed[2]) {
+            mTextPaint.setColor(Color.RED);
+            mGridPaint.setColor(Color.RED);
+            mTextPaint.setTextSize(fontSize);
+            canvas.drawText("2X", x + (radius / 2), y + (radius / 4), mTextPaint);
+            canvas.drawCircle(x + radius, y, radius, mGridPaint);
+            mTextPaint.setColor(Color.BLACK);
+        }
         mGridPaint.setColor(Color.BLACK);
 
     }
-    void drawColumnMadness(Canvas canvas, int x, int y, int boxDimension) {
-        mAnimatePaint.setColor(Color.GREEN);
-        mGridPaint.setColor(Color.BLACK);
-        canvas.drawRect(x,y,x+(boxDimension*4), y+boxDimension, mAnimatePaint);
-        canvas.drawRect(x,y,x+(boxDimension*4), y+boxDimension, mGridPaint);
-        canvas.drawLine(x+boxDimension, y, x+boxDimension, y+boxDimension, mGridPaint);
-        canvas.drawLine(x+(boxDimension*2), y, x+(boxDimension*2), y+boxDimension, mGridPaint);
-        canvas.drawLine(x+(boxDimension*3), y, x+(boxDimension*3), y+boxDimension, mGridPaint);
-    }
-    void drawScoreBoost(Canvas canvas,int x, int y, int radius, int fontSize) {
-        mTextPaint.setColor(Color.RED);
-        mGridPaint.setColor(Color.RED);
-        mTextPaint.setTextSize(fontSize);
-        canvas.drawText("2X", x+(radius/2), y + (radius/4), mTextPaint);
-        canvas.drawCircle(x+radius, y, radius, mGridPaint);
-        mTextPaint.setColor(Color.BLACK);
-        mGridPaint.setColor(Color.BLACK);
-    }
+
     @RequiresApi(api = Build.VERSION_CODES.LOLLIPOP)
     public void onSwipeRight() {
         int[][] shape = new int[4][4];
-        int[][]shape2 = new int[4][4];
+        int[][] shape2 = new int[4][4];
         boolean isVertical = false;
         System.out.println("Right");
-        clearArray(whereArrayisH,whereArrayisV, grid);
+        clearArray(whereArrayisH, whereArrayisV, grid);
         whereArrayisH += 1;
         checkArray();
         shape = getShape(shape, currentShape);
-        shape2 = getArrayRight(grid2,shape2);
-        if(!checkCollision(shape,shape2, isVertical)) {
+        shape2 = getArrayRight(grid2, shape2);
+        if (!checkCollision(shape, shape2, isVertical)) {
             whereArrayisH -= 1;
         }
         invalidate();
     }
+
     @RequiresApi(api = Build.VERSION_CODES.LOLLIPOP)
     public void onSwipeLeft() {
         int[][] shape = new int[4][4];
-        int[][]shape2 = new int[4][4];
+        int[][] shape2 = new int[4][4];
         boolean isVertical = false;
         System.out.println("Left");
-        clearArray(whereArrayisH,whereArrayisV, grid);
+        clearArray(whereArrayisH, whereArrayisV, grid);
         whereArrayisH -= 1;
         shape = getShape(shape, currentShape);
         checkArray();
-        shape2 = getArrayLeft(grid2,shape2);
-        if(!checkCollision(shape,shape2, isVertical)) {
+        shape2 = getArrayLeft(grid2, shape2);
+        if (!checkCollision(shape, shape2, isVertical)) {
             whereArrayisH += 1;
         }
         invalidate();
     }
+
     @RequiresApi(api = Build.VERSION_CODES.LOLLIPOP)
     public void onSwipeBottom() {
         int[][] shape = new int[4][4];
-        int[][]shape2 = new int[4][4];
+        int[][] shape2 = new int[4][4];
         boolean isVertical = true;
         checkArray();
         shape = getShape(shape, currentShape);
-        shape2 = getArray(grid2,shape2);
+        shape2 = getArray(grid2, shape2);
         clearArray(whereArrayisH, whereArrayisV, grid);
         System.out.println("Bottom");
-        while(checkCollision(shape, shape2, isVertical) || whereArrayisV != ROWS - 7) {
+        while (checkCollision(shape, shape2, isVertical) || whereArrayisV != ROWS - 7) {
             whereArrayisV += 1;
             shape2 = getArray(grid2, shape2);
             if (!checkArray() || !checkCollision(shape, shape2, isVertical)) {
@@ -1921,6 +1578,7 @@ public class TetrisGrid extends View {
             generateShape();*/
         invalidate();
     }
+
     void drawAnimate(int pointX, float pointY, Canvas canvas) {
         mGridPaint.setColor(Color.BLACK);
         mGridPaint.setStrokeWidth(10);
@@ -1931,6 +1589,7 @@ public class TetrisGrid extends View {
         canvas.drawLine(pointX + 10, pointY + 50, pointX + 50, pointY + 50, mGridPaint);
         mGridPaint.setStrokeWidth(4);
     }
+
     void drawAnimateOpposite(int pointX, float pointY, Canvas canvas) {
         mGridPaint.setColor(Color.BLACK);
         mGridPaint.setStrokeWidth(10);
@@ -1941,6 +1600,7 @@ public class TetrisGrid extends View {
         canvas.drawLine(pointX + 30, pointY - 15, pointX + 50, pointY + 20, mGridPaint);
         mGridPaint.setStrokeWidth(4);
     }
+
     void clearArray(int whereArrayisH, int whereArrayisV, int[][] grid) {
         int column = 0;
         int row = 0;
@@ -1953,6 +1613,7 @@ public class TetrisGrid extends View {
             }
         }
     }
+
     void clearShade(int whereArrayisH, int whereArrayisV) {
         int column = 0;
         int row = 0;
@@ -1965,7 +1626,8 @@ public class TetrisGrid extends View {
             }
         }
     }
-    int[][] getArrayLeft(int[][] grid, int[][]shape) {
+
+    int[][] getArrayLeft(int[][] grid, int[][] shape) {
         int row = 0;
         int column = 0;
         for (int ii = 0; ii < 16; ii++) {
@@ -1978,7 +1640,8 @@ public class TetrisGrid extends View {
         }
         return shape;
     }
-    int[][] getArrayRight(int[][] grid, int[][]shape) {
+
+    int[][] getArrayRight(int[][] grid, int[][] shape) {
         int row = 0;
         int column = 0;
         for (int ii = 0; ii < 16; ii++) {
@@ -1991,7 +1654,8 @@ public class TetrisGrid extends View {
         }
         return shape;
     }
-    int[][] getArray(int[][] grid, int[][]shape) {
+
+    int[][] getArray(int[][] grid, int[][] shape) {
         int row = 0;
         int column = 0;
         for (int ii = 0; ii < 16; ii++) {
@@ -2004,6 +1668,7 @@ public class TetrisGrid extends View {
         }
         return shape;
     }
+
     void getCoords() {
         if (letters >= 0) {
             radiusX = destinationX * 2;
@@ -2011,74 +1676,39 @@ public class TetrisGrid extends View {
             plusX = 0;
             plusY = 0;
             if (!setCoord) {
-                if (letters == 0) {
-                    firstAnimationX.l = (int)(Math.sin(angle) * radiusX) + plusX;
-                    firstAnimationY.l =  (int)(Math.cos(angle) * radiusY) + plusY;
-                }
-                if (letters == 1) {
-                    firstAnimationX.e = (int) (Math.sin(angle) * radiusX) + plusX;
-                    firstAnimationY.e = (int) (Math.cos(angle) * radiusY) + plusY;
-                }
-                if (letters == 2) {
-                    firstAnimationX.v = (int) (Math.sin(angle) * radiusX) + plusX;
-                    firstAnimationY.v = (int) (Math.cos(angle) * radiusY) + plusY;
-                }
-                if (letters == 3) {
-                    firstAnimationX.e2 = (int) (Math.sin(angle) * radiusX) + plusX;
-                    firstAnimationY.e2 = (int) (Math.cos(angle) * radiusY) + plusY;
-                }
-                if (letters == 4) {
-                    firstAnimationX.l2 = (int) (Math.sin(angle) * radiusX) + plusX;
-                    firstAnimationY.l2 = (int) (Math.cos(angle) * radiusY) + plusY;
-
-                }
-                if (letters == 5) {
-                    firstAnimationX.u = (int) (Math.sin(angle) * radiusX) + plusX;
-                    firstAnimationY.u = (int) (Math.cos(angle) * radiusY) + plusY;
-                }
-                if (letters == 6) {
-                    firstAnimationX.p = (int) (Math.sin(angle) * radiusX) + plusX;
-                    firstAnimationY.p = (int) (Math.cos(angle) * radiusY) + plusY;
-                }
-                if (letters == 7) {
-                    firstAnimationX.exclamation = (int) (Math.sin(angle) * radiusX) + plusX;
-                    firstAnimationY.exclamation = (int) (Math.cos(angle) * radiusY) + plusY;
+                for (int ii = 0; ii < 8; ii++) {
+                    if (letters == ii) {
+                        firstAnimationArray[ii + 2].x = (int) (Math.sin(angle) * radiusX) + plusX;
+                        firstAnimationArray[ii + 2].y = (int) (Math.cos(angle) * radiusY) + plusY;
+                    }
                 }
             } else {
-                if (letters > 0) {
-                    firstAnimationY.l = destinationY;
-                } if (letters > 1) {
-                    firstAnimationY.e = destinationY;
-                } if (letters > 2) {
-                    firstAnimationY.v = destinationY;
-                } if (letters > 3) {
-                    firstAnimationY.e2 = destinationY;
-                } if (letters > 4) {
-                    firstAnimationY.l2 = destinationY;
-                } if (letters > 5) {
-                    firstAnimationY.u = destinationY;
-                } if (letters > 6) {
-                    firstAnimationY.p = destinationY;
-                } if (letters > 7) {
-                    firstAnimationY.exclamation = destinationY;
+                for (int ii = 0; ii < 8; ii++) {
+                    if (letters > ii) {
+                        firstAnimationArray[ii + 2].y = destinationY;
+                    }
                 }
                 setCoord = false;
             }
         }
     }
+
     Type generateShape(Type Shape) {
         int shape = 0;
         if (level <= 1) {
             shape = random.nextInt(3);
-        } if (level > 1) {
+        }
+        if (level > 1) {
             shape = random.nextInt(4);
-        } if (level > 3) {
+        }
+        if (level > 3) {
             shape = random.nextInt(5);
-        } if (level > 5) {
+        }
+        if (level > 5) {
             shape = random.nextInt(6);
         }
         //shape = random.nextInt(7);
-        if (columnMadnessDone == 1 && columnMadnessPressed) {
+        if (powerStopDone != 0 && powerPressed[1]) {
             shape = 2;
             currentShape = Type.STICKV;
             currentShape2 = Type.STICKV;
@@ -2108,6 +1738,7 @@ public class TetrisGrid extends View {
         Shape = Type.STICKV;
         return Shape;
     }
+
     int[][] getShape(int[][] shape, Type currentShape) {
         if (currentShape == Type.ZIG_ZAGHLeft) {
             shape = zig_zagHLeft;
@@ -2168,8 +1799,9 @@ public class TetrisGrid extends View {
         }
         return shape;
     }
-    void turnShape(){
-        int[][]compareShape = new int[4][4];
+
+    void turnShape() {
+        int[][] compareShape = new int[4][4];
         compareShape = getArray(grid2, compareShape);
         if (currentShape == Type.ZIG_ZAGHLeft) {
             if (compareShape(compareShape, zig_zagVRight)) {
@@ -2181,7 +1813,7 @@ public class TetrisGrid extends View {
             }
         }
         if (currentShape == Type.ZIG_ZAGHRight) {
-            if (compareShape(compareShape,zig_zagVLeft)) {
+            if (compareShape(compareShape, zig_zagVLeft)) {
                 currentShape = Type.ZIG_ZAGVLEFT;
             }
         } else if (currentShape == Type.ZIG_ZAGVLEFT) {
@@ -2266,6 +1898,7 @@ public class TetrisGrid extends View {
         }
         invalidate();
     }
+
     void pasteRow(int row, int[][] grid) {
         for (int column = 0; column < COLUMNS - 13; column++) {
             grid[row][column] = grid[row - 1][column];
@@ -2274,8 +1907,9 @@ public class TetrisGrid extends View {
             colorGrid[row - 1][column].shade = 0;
         }
     }
+
     @RequiresApi(api = Build.VERSION_CODES.LOLLIPOP)
-    boolean checkCollision(int[][]shape, int[][]shape2, boolean isVertical) {
+    boolean checkCollision(int[][] shape, int[][] shape2, boolean isVertical) {
         int row = 0;
         int column = 0;
         int numberOfEmpties = 0;
@@ -2306,20 +1940,20 @@ public class TetrisGrid extends View {
                     break;
                 }
                 whereArrayisV -= 1;
-                setShade(currentShape,whereArrayisH,whereArrayisV);
+                setShade(currentShape, whereArrayisH, whereArrayisV);
                 allTheWayDown = false;
-                pasteArray(shape,grid2, whereArrayisH,whereArrayisV);
+                pasteArray(shape, grid2, whereArrayisH, whereArrayisV);
                 checkRow();
-                clearArray(whereArrayisH,whereArrayisV, grid);
+                clearArray(whereArrayisH, whereArrayisV, grid);
                 whereArrayisV = 0;
                 whereArrayisH = 0;
                 currentShape = currentShape2;
                 currentShape2 = currentShape3;
                 currentShape3 = currentShape4;
-                clearArray( 13, 10, grid2);
+                clearArray(13, 10, grid2);
                 clearArray(13, 15, grid2);
                 clearArray(13, 20, grid2);
-                clearShade( 13, 10);
+                clearShade(13, 10);
                 clearShade(13, 15);
                 clearShade(13, 20);
                 currentShape4 = generateShape(currentShape4);
@@ -2349,135 +1983,168 @@ public class TetrisGrid extends View {
         }
         return result;
     }
+
     void checkRow() {
         int row = 0;
         int column = 0;
         int numberOfFilled = 0;
-        for(int ii = 0; ii < (ROWS - 4) * COLUMNS; ii++) {
-            if (grid2[row][column] == 1 && column <= 13) {
-                numberOfFilled += 1;
+        if (!isLevelUp) {
+            for (int ii = 0; ii < (ROWS - 4) * COLUMNS; ii++) {
+                if (grid2[row][column] == 1 && column <= 13) {
+                    numberOfFilled += 1;
+                }
+                column += 1;
+                if (column == COLUMNS) {
+                    column = 0;
+                    if (numberOfFilled == COLUMNS - 13) {
+                        // pasteRow(row,grid2);
+                        rowsDestroyed[row] = 1;
+                    }
+                    row += 1;
+                    numberOfFilled = 0;
+                }
             }
-            column += 1;
-            if (column == COLUMNS) {
+            for (int rowRunner = 0; rowRunner < ROWS; rowRunner++) {
+                if (rowsDestroyed[rowRunner] == 1) {
+                    bonusRows += 1;
+                }
+            }
+            if (bonusRows == 1) {
+                for (int iii = 0; iii < COLUMNS - 13; iii++) {
+                    grid2[row][column] = 0;
+                    colorGrid[row][column].shade = 0;
+                    column += 1;
+
+                }
+                if (powerPressed[2] && powerStopDone != 0) {
+                    score += 30;
+                } else {
+                    score += 15;
+                }
+                level += 1;
+                if (level == 1 || level == 3 || level == 7) {
+                    whichLevelCluster = 1;
+                }
+                if (level == 2 || level == 4 || level == 6) {
+                    whichLevelCluster = 2;
+                }
+                if (level == 5 || level == 8 || level == 9) {
+                    whichLevelCluster = 3;
+                }
+
+                randomAnimate = 5;
+                numberOfTimes = 0;
+                letters = 0;
+                destinationX = boxDimension * 2;
+                destinationY = boxDimension * 15;
+                howFast += 3;
+                isLevelUp = true;
+                randomAnimate = random.nextInt(4);
+                randomAnimate = 1;
+                bonusRows = 0;
+                if (randomAnimate == 0) {
+                    if (whichLevelCluster == 2) {
+                        howManyNumberOfTimes = 500;
+                    }
+                    if (whichLevelCluster == 1) {
+                        howManyNumberOfTimes = 700;
+                    }
+                    if (level >= 10) {
+                        howManyNumberOfTimes = 700;
+                    }
+                }
+                if (randomAnimate == 1) {
+                    if (whichLevelCluster == 2) {
+                        howManyNumberOfTimes = 1100;
+                    }
+                    if (whichLevelCluster == 1) {
+                        howManyNumberOfTimes = 700;
+                    }
+                    if (level >= 10) {
+                        howManyNumberOfTimes = 700;
+                    }
+                }
+                if (randomAnimate == 2) {
+                    if (whichLevelCluster == 2) {
+                        howManyNumberOfTimes = 500;
+                    }
+                    if (whichLevelCluster == 1) {
+                        howManyNumberOfTimes = 700;
+                    }
+                    if (level >= 10) {
+                        howManyNumberOfTimes = 700;
+                    }
+                }
+                if (randomAnimate == 3) {
+                    if (whichLevelCluster == 2) {
+                        howManyNumberOfTimes = (int) Math.round((mH + 1520) / 10.0) * 10;
+                    }
+                    if (whichLevelCluster == 1) {
+                        howManyNumberOfTimes = (int) Math.round((mH + 20) / 10.0) * 10;
+                    }
+                    if (level >= 10) {
+                        howManyNumberOfTimes = (int) Math.round((mH + 20) / 10.0) * 10;
+                    }
+                }
+
+
+                isDropShape = false;
+                mSquarePaint.setAlpha(10);
+                if (score > highscore) {
+                    editor.putInt(numberKey, score);
+                    editor.apply();
+                    highscore = score;
+                }
+                // test code commit
+                allTheWayDown = true;
                 column = 0;
-                if (numberOfFilled == COLUMNS - 13 || levelUp) {
-                    // pasteRow(row,grid2);
-                    rowsDestroyed[row] = 1;
+            } else if (bonusRows >= 2) {
+                System.out.println("2 BOYS! WE DID IT!");
+                for (int iii = 0; iii < COLUMNS - 13; iii++) {
+                    grid2[row][column] = 0;
+                    colorGrid[row][column].shade = 0;
+                    column += 1;
+
                 }
-                row += 1;
-                numberOfFilled = 0;
-            }
-        }
-        for(int rowRunner = 0; rowRunner < ROWS; rowRunner++) {
-            if (rowsDestroyed[rowRunner] == 1) {
-                bonusRows += 1;
-            }
-        }
-        if (bonusRows == 1) {
-            for (int iii = 0; iii < COLUMNS - 13; iii++) {
-                grid2[row][column] = 0;
-                colorGrid[row][column].shade = 0;
-                column += 1;
-
-            }
-            if (scoreBoostPressed && scoreBoostDone == 1) {
-                score += 30;
-            } else {
-                score += 15;
-            }
-            if (score % 15 == 0) {
-                if (levelUp) {
-                    level += 1;
-
-                    if (levelUp) {
-                        levelUp = false;
-
-                    }
-
-                    randomAnimate = 5;
-
-                    numberOfTimes = 0;
-                    factorX = 0;
-                    factorY = 0;
-                    letters = 0;
-                    destinationX = boxDimension * 2;
-                    destinationY = boxDimension * 15;
-                    howFast += 3;
-                    isLevelUp = true;
-                    randomAnimate = random.nextInt(4);
-                    randomAnimate = 1;
-                    if (randomAnimate == 0) {
-                        mHandler.post(mAnimate2);
-                    }
-                    if (randomAnimate == 1) {
-                        mHandler.post(mAnimation);
-                    }
-                    if (randomAnimate == 2) {
-                        mHandler.post(mAnimate3);
-                    }
-                    if (randomAnimate == 3) {
-                        mHandler.post(mAnimate4);
-                    }
-
-
-                    isDropShape = false;
-                    mSquarePaint.setAlpha(10);
+                if (powerPressed[2] && powerStopDone != 0) {
+                    score += 30;
+                } else {
+                    score += 15;
                 }
-            }
-            if (score > highscore) {
-                editor.putInt(numberKey, score);
-                editor.apply();
-                highscore = score;
-            }
-            // test code commit
-            allTheWayDown = true;
-            column = 0;
-        } else if (bonusRows >= 2) {
-            System.out.println("2 BOYS! WE DID IT!");
-            for (int iii = 0; iii < COLUMNS - 13; iii++) {
-                grid2[row][column] = 0;
-                colorGrid[row][column].shade = 0;
-                column += 1;
-
-            }
-            if (scoreBoostPressed && scoreBoostDone == 1) {
-                score += 30;
-            } else {
-                score += 15;
-            }
-            if (score % 15 == 0) {
-                if (levelUp) {
-                    level += 1;
-
-                    if (levelUp) {
-                        levelUp = false;
-
-                    }
-                    isBonusRows = true;
-                    randomAnimate = 5;
-                    mHandler.post(bonusAnimation);
-                    numberOfTimes = 0;
-                    factorX = 0;
-                    factorY = 0;
-                    letters = 0;
-                    destinationX = boxDimension * 2;
-                    destinationY = boxDimension * 15;
-                    howFast += 3;
-                    isLevelUp = true;
-                    isDropShape = false;
-                    mSquarePaint.setAlpha(10);
+                level += 1;
+                if (level == 1 || level == 3 || level == 7) {
+                    whichLevelCluster = 1;
                 }
+                if (level == 2 || level == 4 || level == 6) {
+                    whichLevelCluster = 2;
+                }
+                if (level == 5 || level == 8 || level == 9) {
+                    whichLevelCluster = 3;
+                }
+                isBonusRows = true;
+                randomAnimate = 5;
+                bonusRows = 0;
+                mHandler.post(bonusAnimation);
+                numberOfTimes = 0;
+                letters = 0;
+                destinationX = boxDimension * 2;
+                destinationY = boxDimension * 15;
+                howFast += 3;
+                isLevelUp = true;
+                isDropShape = false;
+                mSquarePaint.setAlpha(10);
+                if (score > highscore) {
+                    editor.putInt(numberKey, score);
+                    editor.apply();
+                    highscore = score;
+                }
+                allTheWayDown = true;
+                column = 0;
             }
-            if (score > highscore) {
-                editor.putInt(numberKey, score);
-                editor.apply();
-                highscore = score;
-            }
-            allTheWayDown = true;
-            column = 0;
         }
     }
-    boolean compareShape(int[][] shape, int[][]shape2) {
+
+    boolean compareShape(int[][] shape, int[][] shape2) {
         int rows = 0;
         int columns = 0;
         int numberOfEmpties = 0;
@@ -2499,6 +2166,7 @@ public class TetrisGrid extends View {
         }
         return result;
     }
+
     void setShade(Type currentShape, int whereArrayisH, int whereArrayisV) {
         int row = 0;
         int column = 0;
@@ -2530,10 +2198,11 @@ public class TetrisGrid extends View {
             }
         }
     }
+
     void pasteArray(int[][] shape, int[][] grid, int whereArrayisH, int whereArrayisV) {
         int column = 0;
         int row = 0;
-        for(int ii = 0; ii < 16; ii++) {
+        for (int ii = 0; ii < 16; ii++) {
             checkArray();
             if (shape[row][column] == 1) {
                 grid[row + whereArrayisV][column + 3 + whereArrayisH] = shape[row][column];
@@ -2546,6 +2215,7 @@ public class TetrisGrid extends View {
         }
 
     }
+
     boolean checkArray() {
         int[][] shape = new int[0][0];
         shape = getShape(shape, currentShape);
@@ -2562,20 +2232,20 @@ public class TetrisGrid extends View {
             if (row + whereArrayisV >= ROWS - 4 && shape[row][column] == 1) {
                 whereArrayisV -= 1;
                 result = false;
-                setShade(currentShape, whereArrayisH,whereArrayisV);
+                setShade(currentShape, whereArrayisH, whereArrayisV);
                 allTheWayDown = false;
-                pasteArray(shape,grid2, whereArrayisH, whereArrayisV);
+                pasteArray(shape, grid2, whereArrayisH, whereArrayisV);
                 checkRow();
-                clearArray(whereArrayisH,whereArrayisV, grid);
+                clearArray(whereArrayisH, whereArrayisV, grid);
                 whereArrayisV = 0;
                 whereArrayisH = 0;
                 currentShape = currentShape2;
                 currentShape2 = currentShape3;
                 currentShape3 = currentShape4;
-                clearArray( 13, 10, grid2);
+                clearArray(13, 10, grid2);
                 clearArray(13, 15, grid2);
                 clearArray(13, 20, grid2);
-                clearShade( 13, 10);
+                clearShade(13, 10);
                 clearShade(13, 15);
                 clearShade(13, 20);
                 currentShape4 = generateShape(currentShape4);
@@ -2589,9 +2259,10 @@ public class TetrisGrid extends View {
         }
         return result;
     }
+
     private void drawGrid(Canvas canvas) {
         int[][] shape = new int[4][4];
-        int[][]shape2 = new int[4][4];
+        int[][] shape2 = new int[4][4];
         checkArray();
         checkRow();
         //shape = getShape(shape);
@@ -2607,7 +2278,7 @@ public class TetrisGrid extends View {
         //mGridPaint.setAlpha(30);
         if (!isLevelUp) {
             for (int ii = 0; ii < ROWS - 3; ii++) {
-                    mGridPaint.setAlpha(1000);
+                mGridPaint.setAlpha(1000);
 
                 if (ii == 0) {
                     canvas.drawLine((int) endsH, (int) endsV, mW - (int) endsH - (boxDimension * 9), (int) endsV, mGridPaint);
@@ -2616,7 +2287,7 @@ public class TetrisGrid extends View {
                 if (ii > 0 && ii < ROWS - 4) {
                     canvas.drawLine((int) endsH, ((numberOfRows) * boxDimension) + (int) endsV, mW - (int) endsH - (boxDimension * 9), (numberOfRows * boxDimension) + (int) endsV, mGridPaint);
                 }
-                    mGridPaint.setAlpha(1000);
+                mGridPaint.setAlpha(1000);
                 if (ii == ROWS - 4) {
                     canvas.drawLine((int) endsH, ((numberOfRows) * boxDimension) + (int) endsV, mW - (int) endsH - (boxDimension * 9), ((numberOfRows) * boxDimension) + (int) endsV, mGridPaint);
                 }
@@ -2625,7 +2296,7 @@ public class TetrisGrid extends View {
                 numberOfRows += 1;
             }
             for (int iii = 0; iii < COLUMNS - 9; iii++) {
-                    mGridPaint.setAlpha(1000);
+                mGridPaint.setAlpha(1000);
                 if (iii == 2) {
                     canvas.drawLine((int) endsH, (int) endsV, (int) endsH, mH - (int) endsV, mGridPaint);
                     numberOfColumns = 0;
@@ -2635,14 +2306,14 @@ public class TetrisGrid extends View {
                 if (iii > 2 && iii < COLUMNS - 11) {
                     canvas.drawLine(((numberOfColumns) * boxDimension) + (int) endsH, (int) endsV, (numberOfColumns * boxDimension) + (int) endsH, mH - (int) endsV, mGridPaint);
                 }
-                    mGridPaint.setAlpha(1000);
+                mGridPaint.setAlpha(1000);
                 if (iii == COLUMNS - 10) {
                     canvas.drawLine(((numberOfColumns - 1) * boxDimension) + (int) endsH, (int) endsV, ((numberOfColumns - 1) * boxDimension) + (int) endsH, mH - (int) endsV, mGridPaint);
                 }
                 mGridPaint.setAlpha(30);
                 numberOfColumns += 1;
             }
-                mGridPaint.setAlpha(1000);
+            mGridPaint.setAlpha(1000);
             if (level > 0) {
                 canvas.drawLine(boxDimension * 14, boxDimension * 8, boxDimension * 22, boxDimension * 8, mGridPaint);
                 canvas.drawLine(boxDimension * 14, boxDimension * 8, boxDimension * 14, boxDimension * 27, mGridPaint);
@@ -2655,10 +2326,11 @@ public class TetrisGrid extends View {
             mTextPaint.setTextSize(70);
         }
     }
+
     private void drawShapes(Canvas canvas) {
         int[][] shape = new int[4][4];
-        int[][]shape2 = new int[4][4];
-        int[][]shape3 = new int[4][4];
+        int[][] shape2 = new int[4][4];
+        int[][] shape3 = new int[4][4];
         //shape = getShape(shape);
         checkArray();
         if (!onlyOnce) {
@@ -2673,10 +2345,12 @@ public class TetrisGrid extends View {
         if (level > 0) {
             pasteArray(shape, grid2, 13, 10);
             setShade(currentShape2, 13, 10);
-        }if (level > 2) {
+        }
+        if (level > 2) {
             pasteArray(shape2, grid2, 13, 15);
             setShade(currentShape3, 13, 15);
-        } if (level > 6) {
+        }
+        if (level > 6) {
             pasteArray(shape3, grid2, 13, 20);
             setShade(currentShape4, 13, 20);
         }
@@ -2694,43 +2368,61 @@ public class TetrisGrid extends View {
             generateShape();
         }*/
         if (currentShape == Type.ZIG_ZAGHLeft) {
-            pasteArray(zig_zagHLeft,grid, whereArrayisH, whereArrayisV);
-        } if (currentShape == Type.ZIG_ZAGHRight) {
-            pasteArray(zig_zagHRight,grid, whereArrayisH, whereArrayisV);
-        } if (currentShape == Type.ZIG_ZAGVLEFT) {
-            pasteArray(zig_zagVLeft,grid, whereArrayisH, whereArrayisV);
-        } if (currentShape == Type.ZIG_ZAGVRIGHT) {
-            pasteArray(zig_zagVRight,grid, whereArrayisH, whereArrayisV);
-        } if (currentShape == Type.STICKH) {
-            pasteArray(stickH,grid, whereArrayisH, whereArrayisV);
-        } if (currentShape == Type.STICKV) {
-            pasteArray(stickV,grid, whereArrayisH, whereArrayisV);
-        } if (currentShape == Type.SQUARE) {
-            pasteArray(square,grid, whereArrayisH, whereArrayisV);
-        } if (currentShape == Type.TUp) {
-            pasteArray(tUp,grid, whereArrayisH, whereArrayisV);
-        } if (currentShape == Type.TLeft) {
-            pasteArray(tLeft,grid, whereArrayisH,whereArrayisV);
-        } if (currentShape == Type.TDown) {
-            pasteArray(tDown,grid,whereArrayisH,whereArrayisV);
-        } if (currentShape == Type.TRight) {
+            pasteArray(zig_zagHLeft, grid, whereArrayisH, whereArrayisV);
+        }
+        if (currentShape == Type.ZIG_ZAGHRight) {
+            pasteArray(zig_zagHRight, grid, whereArrayisH, whereArrayisV);
+        }
+        if (currentShape == Type.ZIG_ZAGVLEFT) {
+            pasteArray(zig_zagVLeft, grid, whereArrayisH, whereArrayisV);
+        }
+        if (currentShape == Type.ZIG_ZAGVRIGHT) {
+            pasteArray(zig_zagVRight, grid, whereArrayisH, whereArrayisV);
+        }
+        if (currentShape == Type.STICKH) {
+            pasteArray(stickH, grid, whereArrayisH, whereArrayisV);
+        }
+        if (currentShape == Type.STICKV) {
+            pasteArray(stickV, grid, whereArrayisH, whereArrayisV);
+        }
+        if (currentShape == Type.SQUARE) {
+            pasteArray(square, grid, whereArrayisH, whereArrayisV);
+        }
+        if (currentShape == Type.TUp) {
+            pasteArray(tUp, grid, whereArrayisH, whereArrayisV);
+        }
+        if (currentShape == Type.TLeft) {
+            pasteArray(tLeft, grid, whereArrayisH, whereArrayisV);
+        }
+        if (currentShape == Type.TDown) {
+            pasteArray(tDown, grid, whereArrayisH, whereArrayisV);
+        }
+        if (currentShape == Type.TRight) {
             pasteArray(tRight, grid, whereArrayisH, whereArrayisV);
-        } if (currentShape == Type.lUp) {
-            pasteArray(lUp,grid, whereArrayisH, whereArrayisV);
-        } if (currentShape == Type.lLeft) {
-            pasteArray(lLeft,grid, whereArrayisH, whereArrayisV);
-        } if (currentShape == Type.l) {
-            pasteArray(l,grid,whereArrayisH,whereArrayisV);
-        } if (currentShape == Type.lRight) {
-            pasteArray(lRight, grid,whereArrayisH,whereArrayisV);
-        } if (currentShape == Type.mirroredlUp) {
-            pasteArray(mirroredlUp,grid,whereArrayisH,whereArrayisV);
-        } if (currentShape == Type.mirroredlleft) {
-            pasteArray(mirroredlLeft,grid,whereArrayisH,whereArrayisV);
-        } if (currentShape == Type.mirroredl) {
-            pasteArray(mirroredl,grid,whereArrayisH,whereArrayisV);
-        } if (currentShape == Type.mirroredlRight) {
-            pasteArray(mirroredlRight, grid,whereArrayisH,whereArrayisV);
+        }
+        if (currentShape == Type.lUp) {
+            pasteArray(lUp, grid, whereArrayisH, whereArrayisV);
+        }
+        if (currentShape == Type.lLeft) {
+            pasteArray(lLeft, grid, whereArrayisH, whereArrayisV);
+        }
+        if (currentShape == Type.l) {
+            pasteArray(l, grid, whereArrayisH, whereArrayisV);
+        }
+        if (currentShape == Type.lRight) {
+            pasteArray(lRight, grid, whereArrayisH, whereArrayisV);
+        }
+        if (currentShape == Type.mirroredlUp) {
+            pasteArray(mirroredlUp, grid, whereArrayisH, whereArrayisV);
+        }
+        if (currentShape == Type.mirroredlleft) {
+            pasteArray(mirroredlLeft, grid, whereArrayisH, whereArrayisV);
+        }
+        if (currentShape == Type.mirroredl) {
+            pasteArray(mirroredl, grid, whereArrayisH, whereArrayisV);
+        }
+        if (currentShape == Type.mirroredlRight) {
+            pasteArray(mirroredlRight, grid, whereArrayisH, whereArrayisV);
         }
 
         int row = 0;
@@ -2788,7 +2480,7 @@ public class TetrisGrid extends View {
 
         drawGrid(canvas);
     }
-    }
+}
 
 
 
