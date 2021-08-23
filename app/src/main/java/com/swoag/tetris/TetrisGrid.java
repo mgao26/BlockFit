@@ -342,12 +342,12 @@ public class TetrisGrid extends View {
         powerY = 0;
         angle2 = 0;
         lightRay = 0;
-        for (int ii = 2; ii<5; ii++) {
+        for (int ii = 2; ii<3; ii++) {
             powerPressed[ii] = false;
         }
-        for (int ii = 0; ii<3; ii++) {
+        /*for (int ii = 0; ii<3; ii++) {
             powerPressed[ii+3] = false;
-        }
+        }*/
         rectWidth = 0;
         shaking = 0;
     }
@@ -563,15 +563,15 @@ public class TetrisGrid extends View {
                         animationOneResetter();
                         animationThreeResetter();
                         animationFourResetter();
-                        imageView.setImageResource(android.R.color.transparent);
                     }
                     if ((powerPressed[3]||powerPressed[4]||powerPressed[5]) && whichLevelCluster == 3) {
                         levelUpAnimationResetter();
                         animationOneResetter();
                         animationThreeResetter();
                         animationFourResetter();
-                        imageView.setImageResource(android.R.color.transparent);
                         powerUpResetter();
+                    } if (whichLevelCluster == 2) {
+                        imageView.setImageResource(android.R.color.transparent);
                     }
                 } else {
                     if ((bonusAnimateCount - 2000) % 500 == 0 && bonusAnimateCount <= 4500) {
@@ -602,8 +602,10 @@ public class TetrisGrid extends View {
                         powerStopDone += 1;
                         if (powerStopDone == 1500 && !powerPressed[2]) {
                             isDropShape = true;
-                            for (int ii=0; ii<2; ii++) {
-                                powerPressed[ii] = false;
+                            for (int ii=0; ii<6; ii++) {
+                                if (ii != 2) {
+                                    powerPressed[ii] = false;
+                                }
                             }
                             objectFalling = 0;
                             powerStopDone = 0;
@@ -615,12 +617,15 @@ public class TetrisGrid extends View {
                             powerStopDone = 0;
                             powerTimerPosted = false;
                             objectFalling = 0;
+                            for (int ii=0; ii<4; ii++) {
+                                powerPressed[ii+2] = false;
+                            }
                             objectAngleFalling = 0;
                             objectFalling2 = 0;
                             objectAngleFalling2 = 0;
                         }
                         if (isDropShape) {
-                            for (int ii = 0; ii<6; ii++) {
+                            for (int ii = 0; ii<3; ii++) {
                                 powerPressed[ii] = false;
                             }
                         }
@@ -858,23 +863,12 @@ public class TetrisGrid extends View {
     @SuppressLint({"ClickableViewAccessibility", "ResourceType"})
     void drawScore(final Canvas canvas) {
         mTextPaint.setAlpha(1000);
-        if (!isLevelUp && bonusCount > 0) {
-            bonusCount += 1;
-            canvas.drawText("" + bonusCount, 200, 500, mTextPaint);
-        }
-        if (powerTimerPosted) {
-            drawPower(canvas, (mW/3)*2, (mH/4)*3, 35, 25, 30);
-        }
+                drawPower(canvas, (mW / 3) * 2, (mH / 4) * 3, 35, 25, 30);
         if (powerStopDone != 0) {
             objectAngleFalling += 7;
             objectFalling += 7;
             canvas.save();
             canvas.rotate(objectAngleFalling, (mW / 4) * 3, objectFalling);
-            for (int ii = 0; ii<3; ii++) {
-                if (powerPressed[ii]) {
-
-                }
-            }
             drawPower(canvas, (mW/3)*2, objectFalling, 100, 50, 90);
             canvas.restore();
             if ((objectFalling >= mH / 2 - 7 && objectFalling <= mH / 2 + 7) || objectFalling2 > 0) {
@@ -1037,19 +1031,16 @@ public class TetrisGrid extends View {
                     }
                 }
                 if (clearScreen > 0) {
-                    drawAnimateOpposite(destinationX + 10, (float) clearScreen - 65, canvas);
-                    drawAnimateOpposite(destinationX + 75, (float) clearScreen - 65, canvas);
-                    drawAnimateOpposite(destinationX + 140, (float) clearScreen - 65, canvas);
-                    drawAnimateOpposite(destinationX + 215, (float) clearScreen - 65, canvas);
-                    drawAnimateOpposite(destinationX + 290, (float) clearScreen - 65, canvas);
-                    drawAnimateOpposite(destinationX + 405, (float) clearScreen - 65, canvas);
-                    drawAnimateOpposite(destinationX + 480, (float) clearScreen - 65, canvas);
-                    drawAnimateOpposite(destinationX + 555, (float) clearScreen - 65, canvas);
+                    int distanceBetweenLetters = 65;
+                    for (int ii = 0; ii<8; ii++) {
+                        drawAnimateOpposite(destinationX + 10 + (distanceBetweenLetters+ii), (float) clearScreen - distanceBetweenLetters, canvas);
+                    }
                 }
             }
 
             if (whichLevelCluster == 1 && !isBonusRows) {
                 RectF rectF = new RectF(hints, 550, hints + 75, 600);
+                int middleOfScreen = (mH / 5) * 3 + (mH / 15);
                 if (numberOfTimes >= 400 && randomAnimate != 3) {
                     if (numberOfTimes == 400) {
                         hints = 0;
@@ -1062,7 +1053,7 @@ public class TetrisGrid extends View {
                     imageView = getRootView().findViewById(R.id.unlit_light_bulb);
                     //imageView.setImageResource(R.drawable.lit);
                     imageView.setImageResource(R.drawable.light);
-                    canvas.drawText("HINTS!", hints, (mH / 5) * 3 + (mH / 15), mAnimatePaint);
+                    canvas.drawText("HINTS!", hints, middleOfScreen, mAnimatePaint);
                 }
                 if (numberOfTimes >= 1050 && randomAnimate == 3) {
                     if (numberOfTimes == 1050) {
@@ -1076,13 +1067,10 @@ public class TetrisGrid extends View {
                     imageView = getRootView().findViewById(R.id.unlit_light_bulb);
                     //imageView.setImageResource(R.drawable.lit);
                     imageView.setImageResource(R.drawable.light);
-                    canvas.drawText("HINTS!", hints, (mH / 5) * 3 + (mH / 15), mAnimatePaint);
+                    canvas.drawText("HINTS!", hints, middleOfScreen, mAnimatePaint);
                 }
             }
             if (whichLevelCluster == 2 && !isBonusRows) {
-                if (numberOfTimes >= 395 && numberOfTimes < 400) {
-                    canvas.drawText("H", 1, 2, mTextPaint);
-                }
                 if (numberOfTimes >= 400) {
                     if (numberOfTimes >= 395 && numberOfTimes <= 405) {
                         newShape = 0;
@@ -1339,33 +1327,38 @@ public class TetrisGrid extends View {
                     activateTimeStop = true;
                     activateScoreBoost = true;
                     activateColumnMadness = true;
+                    int textSize = 30;
+                    int powerPlacementY = mH/2;
                     if (!powerPressed[0] && !powerPressed[6]) {
-                        mTextPaint.setTextSize(30);
+                        mTextPaint.setTextSize(textSize);
                         mGridPaint.setColor(Color.BLUE);
                         mTextPaint.setColor(Color.BLACK);
-                        drawPower(canvas, mW/10, mH/2, 50, 50, 0);
-                        canvas.drawText("TIME STOP", mW / 10 - 60, mH / 2 - 75, mTextPaint);
-                        canvas.drawText("DURATION:", mW / 6 - 100, mH / 2 + 100, mTextPaint);
-                        canvas.drawText("15 SECONDS", mW / 6 - 100, mH / 2 + 130, mTextPaint);
+                        drawPower(canvas, mW/10, mH/2, 50, 0, 0);
+                        int timeStopPlacementX = mW/12;
+                        canvas.drawText("TIME STOP", timeStopPlacementX, powerPlacementY- (textSize*2), mTextPaint);
+                        canvas.drawText("DURATION:", timeStopPlacementX, powerPlacementY+(textSize*3), mTextPaint);
+                        canvas.drawText("15 SECONDS", timeStopPlacementX, powerPlacementY+(textSize*4), mTextPaint);
                     }
                     if (!powerPressed[1] && !powerPressed[7]) {
                         mAnimatePaint.setColor(Color.GREEN);
                         mGridPaint.setColor(Color.BLACK);
                         mTextPaint.setTextSize(30);
-                        canvas.drawText("COLUMN", mW / 3 + 10, mH / 2 - 90, mTextPaint);
-                        canvas.drawText("MADNESS", mW / 3 + 10, mH / 2 - 60, mTextPaint);
-                        drawPower(canvas, mW/3, mH/2-25, 50, 50, 0);
+                        int columnMadnessPlacementX = mW/3;
+                        canvas.drawText("COLUMN", columnMadnessPlacementX, powerPlacementY-(textSize*3), mTextPaint);
+                        canvas.drawText("MADNESS", columnMadnessPlacementX, powerPlacementY-(textSize*2), mTextPaint);
+                        drawPower(canvas, mW/3, mH/2-25, 0, 50, 0);
                         mGridPaint.setColor(Color.RED);
-                        canvas.drawText("DURATION:", mW / 3, mH / 2 + 100, mTextPaint);
-                        canvas.drawText("15 SECONDS", mW / 3, mH / 2 + 130, mTextPaint);
+                        canvas.drawText("DURATION:", columnMadnessPlacementX, powerPlacementY+(textSize*3), mTextPaint);
+                        canvas.drawText("15 SECONDS", columnMadnessPlacementX, powerPlacementY+(textSize*4), mTextPaint);
                     }
                     if (!powerPressed[2] && !powerPressed[8]) {
                         mTextPaint.setTextSize(30);
-                        canvas.drawText("SCORE BOOST", (mW / 4) * 3 - 40, mH / 2 - 75, mTextPaint);
-                        canvas.drawText("DURATION:", (mW / 4) * 3 - 25, mH / 2 + 100, mTextPaint);
-                        canvas.drawText("30 SECONDS", (mW / 4) * 3 - 25, mH / 2 + 130, mTextPaint);
+                        int scoreBoostPlacementX = (mW/4)*3;
+                        canvas.drawText("SCORE BOOST", scoreBoostPlacementX, powerPlacementY-(textSize*2), mTextPaint);
+                        canvas.drawText("DURATION:", scoreBoostPlacementX, powerPlacementY+(textSize*3), mTextPaint);
+                        canvas.drawText("30 SECONDS", scoreBoostPlacementX, powerPlacementY+(textSize*4), mTextPaint);
                         mTextPaint.setColor(Color.RED);
-                        drawPower(canvas, (mW/4)*3, mH/2, 50, 50, 45);
+                        drawPower(canvas, (mW/4)*3, mH/2, 50, 0, 45);
                         mTextPaint.setColor(Color.BLACK);
                     }
                 }
@@ -1386,7 +1379,6 @@ public class TetrisGrid extends View {
             @RequiresApi(api = Build.VERSION_CODES.LOLLIPOP)
             @Override
             public boolean onTouch(View view, MotionEvent event) {
-                if (!isLevelUp) {
                     switch (event.getAction()) {
                         case MotionEvent.ACTION_DOWN:
                             System.out.println("Goodbye");
@@ -1399,7 +1391,7 @@ public class TetrisGrid extends View {
                             y2 = event.getY();
                             float deltaX = x2 - x1;
 
-                            if (Math.abs(deltaX) > MIN_DISTANCE) {
+                            if (Math.abs(deltaX) > MIN_DISTANCE && !isLevelUp) {
                                 // Left to Right swipe action
                                 if (x2 > x1) {
                                     onSwipeRight();
@@ -1412,7 +1404,7 @@ public class TetrisGrid extends View {
 
                             } else {
                                 // consider as something else - a screen tap for example
-                                if (y2 - y1 >= MIN_DISTANCE) {
+                                if (y2 - y1 >= MIN_DISTANCE && !isLevelUp) {
                                     onSwipeBottom();
                                 } else if (y2 == y1 || (y2 - y1 <= 6 && y1 - y2 <= 6 && x2 - x1 <= 6 && x1 - x2 <= 6)) {
                                         if (activateTimeStop && (x1 >= mW / 10 - 50 && x1 <= mW / 10 + 50) && (y1 <= mH / 2 + 50 && y1 >= mH / 2 - 50)) {
@@ -1456,7 +1448,6 @@ public class TetrisGrid extends View {
                             }
                             break;
                     }
-                }
                 return true;
             }
         });
@@ -1492,19 +1483,19 @@ public class TetrisGrid extends View {
     }
 
     void drawPower(Canvas canvas, int x, int y, int radius, int boxDimension, int fontSize) {
-        if (powerPressed[0]) {
+        if ((powerPressed[0] || powerPressed[3]) || (boxDimension == 0 && fontSize == 0)) {
             mGridPaint.setColor(Color.BLUE);
             canvas.drawCircle(x, y, radius, mGridPaint);
             canvas.drawLine(x, y, x, y - radius, mGridPaint);
             canvas.drawLine(x, y, x + (radius / 2), y, mGridPaint);
-        } else if (powerPressed[1]) {
+        }  if ((powerPressed[1]|| powerPressed[4]) || radius == 0) {
             mAnimatePaint.setColor(Color.GREEN);
             canvas.drawRect(x, y, x + (boxDimension * 4), y + boxDimension, mAnimatePaint);
             canvas.drawRect(x, y, x + (boxDimension * 4), y + boxDimension, mGridPaint);
             canvas.drawLine(x + boxDimension, y, x + boxDimension, y + boxDimension, mGridPaint);
             canvas.drawLine(x + (boxDimension * 2), y, x + (boxDimension * 2), y + boxDimension, mGridPaint);
             canvas.drawLine(x + (boxDimension * 3), y, x + (boxDimension * 3), y + boxDimension, mGridPaint);
-        } else if (powerPressed[2]) {
+        }  if ((powerPressed[2]|| powerPressed[5]) || (fontSize != 0 && boxDimension == 0)) {
             mTextPaint.setColor(Color.RED);
             mGridPaint.setColor(Color.RED);
             mTextPaint.setTextSize(fontSize);
@@ -1999,6 +1990,9 @@ public class TetrisGrid extends View {
                     if (numberOfFilled == COLUMNS - 13) {
                         // pasteRow(row,grid2);
                         rowsDestroyed[row] = 1;
+                        for (int ii2 = 0; ii2 < COLUMNS; ii2++) {
+                            grid2[row][ii2] = 0;
+                        }
                     }
                     row += 1;
                     numberOfFilled = 0;
@@ -2007,8 +2001,10 @@ public class TetrisGrid extends View {
             for (int rowRunner = 0; rowRunner < ROWS; rowRunner++) {
                 if (rowsDestroyed[rowRunner] == 1) {
                     bonusRows += 1;
+
                 }
             }
+            rowsDestroyed = new int[ROWS];
             if (bonusRows == 1) {
                 for (int iii = 0; iii < COLUMNS - 13; iii++) {
                     grid2[row][column] = 0;
